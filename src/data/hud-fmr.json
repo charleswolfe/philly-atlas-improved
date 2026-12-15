@@ -1,0 +1,406 @@
+{
+  "source": "HUD Small Area Fair Market Rents",
+  "area": "Philadelphia-Camden-Wilmington, PA-NJ-DE-MD MSA",
+  "year": 2027,
+  "zips": {
+    "19101": {
+      "efficiency": 1380,
+      "oneBedroom": 1490,
+      "twoBedroom": 1780,
+      "threeBedroom": 2120,
+      "fourBedroom": 2340
+    },
+    "19102": {
+      "efficiency": 2160,
+      "oneBedroom": 2340,
+      "twoBedroom": 2790,
+      "threeBedroom": 3320,
+      "fourBedroom": 3670
+    },
+    "19103": {
+      "efficiency": 2160,
+      "oneBedroom": 2340,
+      "twoBedroom": 2790,
+      "threeBedroom": 3320,
+      "fourBedroom": 3670
+    },
+    "19104": {
+      "efficiency": 1490,
+      "oneBedroom": 1620,
+      "twoBedroom": 1930,
+      "threeBedroom": 2300,
+      "fourBedroom": 2540
+    },
+    "19105": {
+      "efficiency": 1380,
+      "oneBedroom": 1490,
+      "twoBedroom": 1780,
+      "threeBedroom": 2120,
+      "fourBedroom": 2340
+    },
+    "19106": {
+      "efficiency": 2160,
+      "oneBedroom": 2340,
+      "twoBedroom": 2790,
+      "threeBedroom": 3320,
+      "fourBedroom": 3670
+    },
+    "19107": {
+      "efficiency": 2030,
+      "oneBedroom": 2190,
+      "twoBedroom": 2620,
+      "threeBedroom": 3120,
+      "fourBedroom": 3440
+    },
+    "19108": {
+      "efficiency": 1910,
+      "oneBedroom": 2060,
+      "twoBedroom": 2460,
+      "threeBedroom": 2930,
+      "fourBedroom": 3240
+    },
+    "19109": {
+      "efficiency": 1380,
+      "oneBedroom": 1490,
+      "twoBedroom": 1780,
+      "threeBedroom": 2120,
+      "fourBedroom": 2340
+    },
+    "19110": {
+      "efficiency": 1380,
+      "oneBedroom": 1490,
+      "twoBedroom": 1780,
+      "threeBedroom": 2120,
+      "fourBedroom": 2340
+    },
+    "19111": {
+      "efficiency": 1280,
+      "oneBedroom": 1390,
+      "twoBedroom": 1660,
+      "threeBedroom": 1980,
+      "fourBedroom": 2180
+    },
+    "19112": {
+      "efficiency": 1380,
+      "oneBedroom": 1490,
+      "twoBedroom": 1780,
+      "threeBedroom": 2120,
+      "fourBedroom": 2340
+    },
+    "19113": {
+      "efficiency": 1310,
+      "oneBedroom": 1420,
+      "twoBedroom": 1690,
+      "threeBedroom": 2010,
+      "fourBedroom": 2220
+    },
+    "19114": {
+      "efficiency": 1360,
+      "oneBedroom": 1470,
+      "twoBedroom": 1760,
+      "threeBedroom": 2100,
+      "fourBedroom": 2310
+    },
+    "19115": {
+      "efficiency": 1240,
+      "oneBedroom": 1340,
+      "twoBedroom": 1600,
+      "threeBedroom": 1910,
+      "fourBedroom": 2100
+    },
+    "19116": {
+      "efficiency": 1230,
+      "oneBedroom": 1330,
+      "twoBedroom": 1590,
+      "threeBedroom": 1890,
+      "fourBedroom": 2090
+    },
+    "19118": {
+      "efficiency": 1770,
+      "oneBedroom": 1920,
+      "twoBedroom": 2290,
+      "threeBedroom": 2730,
+      "fourBedroom": 3010
+    },
+    "19119": {
+      "efficiency": 1300,
+      "oneBedroom": 1410,
+      "twoBedroom": 1680,
+      "threeBedroom": 2000,
+      "fourBedroom": 2210
+    },
+    "19120": {
+      "efficiency": 1240,
+      "oneBedroom": 1350,
+      "twoBedroom": 1610,
+      "threeBedroom": 1920,
+      "fourBedroom": 2120
+    },
+    "19121": {
+      "efficiency": 1240,
+      "oneBedroom": 1350,
+      "twoBedroom": 1610,
+      "threeBedroom": 1920,
+      "fourBedroom": 2120
+    },
+    "19122": {
+      "efficiency": 1400,
+      "oneBedroom": 1520,
+      "twoBedroom": 1810,
+      "threeBedroom": 2160,
+      "fourBedroom": 2380
+    },
+    "19123": {
+      "efficiency": 1790,
+      "oneBedroom": 1930,
+      "twoBedroom": 2310,
+      "threeBedroom": 2750,
+      "fourBedroom": 3040
+    },
+    "19124": {
+      "efficiency": 1120,
+      "oneBedroom": 1210,
+      "twoBedroom": 1450,
+      "threeBedroom": 1730,
+      "fourBedroom": 1910
+    },
+    "19125": {
+      "efficiency": 1790,
+      "oneBedroom": 1930,
+      "twoBedroom": 2310,
+      "threeBedroom": 2750,
+      "fourBedroom": 3040
+    },
+    "19126": {
+      "efficiency": 1120,
+      "oneBedroom": 1210,
+      "twoBedroom": 1450,
+      "threeBedroom": 1730,
+      "fourBedroom": 1910
+    },
+    "19127": {
+      "efficiency": 1760,
+      "oneBedroom": 1900,
+      "twoBedroom": 2270,
+      "threeBedroom": 2700,
+      "fourBedroom": 2980
+    },
+    "19128": {
+      "efficiency": 1650,
+      "oneBedroom": 1780,
+      "twoBedroom": 2130,
+      "threeBedroom": 2540,
+      "fourBedroom": 2800
+    },
+    "19129": {
+      "efficiency": 1540,
+      "oneBedroom": 1670,
+      "twoBedroom": 1990,
+      "threeBedroom": 2370,
+      "fourBedroom": 2620
+    },
+    "19130": {
+      "efficiency": 2010,
+      "oneBedroom": 2180,
+      "twoBedroom": 2600,
+      "threeBedroom": 3100,
+      "fourBedroom": 3420
+    },
+    "19131": {
+      "efficiency": 1490,
+      "oneBedroom": 1620,
+      "twoBedroom": 1930,
+      "threeBedroom": 2300,
+      "fourBedroom": 2540
+    },
+    "19132": {
+      "efficiency": 1130,
+      "oneBedroom": 1220,
+      "twoBedroom": 1460,
+      "threeBedroom": 1740,
+      "fourBedroom": 1920
+    },
+    "19133": {
+      "efficiency": 1040,
+      "oneBedroom": 1130,
+      "twoBedroom": 1350,
+      "threeBedroom": 1610,
+      "fourBedroom": 1770
+    },
+    "19134": {
+      "efficiency": 1180,
+      "oneBedroom": 1280,
+      "twoBedroom": 1530,
+      "threeBedroom": 1820,
+      "fourBedroom": 2010
+    },
+    "19135": {
+      "efficiency": 1280,
+      "oneBedroom": 1380,
+      "twoBedroom": 1650,
+      "threeBedroom": 1970,
+      "fourBedroom": 2170
+    },
+    "19136": {
+      "efficiency": 1240,
+      "oneBedroom": 1340,
+      "twoBedroom": 1600,
+      "threeBedroom": 1910,
+      "fourBedroom": 2100
+    },
+    "19137": {
+      "efficiency": 1240,
+      "oneBedroom": 1340,
+      "twoBedroom": 1600,
+      "threeBedroom": 1910,
+      "fourBedroom": 2100
+    },
+    "19138": {
+      "efficiency": 1230,
+      "oneBedroom": 1330,
+      "twoBedroom": 1590,
+      "threeBedroom": 1890,
+      "fourBedroom": 2090
+    },
+    "19139": {
+      "efficiency": 1210,
+      "oneBedroom": 1310,
+      "twoBedroom": 1560,
+      "threeBedroom": 1860,
+      "fourBedroom": 2050
+    },
+    "19140": {
+      "efficiency": 1170,
+      "oneBedroom": 1260,
+      "twoBedroom": 1510,
+      "threeBedroom": 1800,
+      "fourBedroom": 1980
+    },
+    "19141": {
+      "efficiency": 1080,
+      "oneBedroom": 1170,
+      "twoBedroom": 1400,
+      "threeBedroom": 1670,
+      "fourBedroom": 1840
+    },
+    "19142": {
+      "efficiency": 1300,
+      "oneBedroom": 1410,
+      "twoBedroom": 1680,
+      "threeBedroom": 2000,
+      "fourBedroom": 2210
+    },
+    "19143": {
+      "efficiency": 1330,
+      "oneBedroom": 1440,
+      "twoBedroom": 1720,
+      "threeBedroom": 2050,
+      "fourBedroom": 2260
+    },
+    "19144": {
+      "efficiency": 1290,
+      "oneBedroom": 1400,
+      "twoBedroom": 1670,
+      "threeBedroom": 1990,
+      "fourBedroom": 2190
+    },
+    "19145": {
+      "efficiency": 1410,
+      "oneBedroom": 1530,
+      "twoBedroom": 1830,
+      "threeBedroom": 2180,
+      "fourBedroom": 2410
+    },
+    "19146": {
+      "efficiency": 1860,
+      "oneBedroom": 2020,
+      "twoBedroom": 2410,
+      "threeBedroom": 2870,
+      "fourBedroom": 3170
+    },
+    "19147": {
+      "efficiency": 1870,
+      "oneBedroom": 2030,
+      "twoBedroom": 2420,
+      "threeBedroom": 2880,
+      "fourBedroom": 3180
+    },
+    "19148": {
+      "efficiency": 1510,
+      "oneBedroom": 1630,
+      "twoBedroom": 1950,
+      "threeBedroom": 2320,
+      "fourBedroom": 2560
+    },
+    "19149": {
+      "efficiency": 1470,
+      "oneBedroom": 1590,
+      "twoBedroom": 1900,
+      "threeBedroom": 2260,
+      "fourBedroom": 2500
+    },
+    "19150": {
+      "efficiency": 1270,
+      "oneBedroom": 1370,
+      "twoBedroom": 1640,
+      "threeBedroom": 1950,
+      "fourBedroom": 2160
+    },
+    "19151": {
+      "efficiency": 1150,
+      "oneBedroom": 1250,
+      "twoBedroom": 1490,
+      "threeBedroom": 1780,
+      "fourBedroom": 1960
+    },
+    "19152": {
+      "efficiency": 1310,
+      "oneBedroom": 1420,
+      "twoBedroom": 1700,
+      "threeBedroom": 2030,
+      "fourBedroom": 2230
+    },
+    "19153": {
+      "efficiency": 1380,
+      "oneBedroom": 1500,
+      "twoBedroom": 1790,
+      "threeBedroom": 2130,
+      "fourBedroom": 2350
+    },
+    "19154": {
+      "efficiency": 1420,
+      "oneBedroom": 1540,
+      "twoBedroom": 1840,
+      "threeBedroom": 2190,
+      "fourBedroom": 2420
+    },
+    "19160": {
+      "efficiency": 1380,
+      "oneBedroom": 1490,
+      "twoBedroom": 1780,
+      "threeBedroom": 2120,
+      "fourBedroom": 2340
+    },
+    "19176": {
+      "efficiency": 1380,
+      "oneBedroom": 1490,
+      "twoBedroom": 1780,
+      "threeBedroom": 2120,
+      "fourBedroom": 2340
+    },
+    "19190": {
+      "efficiency": 1380,
+      "oneBedroom": 1490,
+      "twoBedroom": 1780,
+      "threeBedroom": 2120,
+      "fourBedroom": 2340
+    },
+    "19192": {
+      "efficiency": 1380,
+      "oneBedroom": 1490,
+      "twoBedroom": 1780,
+      "threeBedroom": 2120,
+      "fourBedroom": 2340
+    }
+  }
+}

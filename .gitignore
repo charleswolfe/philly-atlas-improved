@@ -1,0 +1,80 @@
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+.AppleDouble
+.LSOverride
+Icon?
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editors / IDEs
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+web-build/
+build/
+coverage/
+*.tsbuildinfo
+
+# Expo / React Native
+.expo/
+.expo-shared/
+expo-env.d.ts
+.metro-health-check*
+*.orig.*
+
+# Generated native projects (Expo Continuous Native Generation)
+/ios
+/android
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# Native build artifacts and signing
+*.ipa
+*.dSYM.zip
+*.mobileprovision
+*.p8
+*.p12
+*.apk
+*.aab
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+
+# Kotlin / misc native
+.kotlin/
+*.key
+
+# fastlane / release builds
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/test_output/
+vendor/bundle/
+.bundle/

@@ -1,0 +1,299 @@
+import { useQuery } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, ActivityIndicator, ScrollView, Share, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { reportNoResults, reportTopicLoad } from '@/analytics/telemetry';
+import { useAnalytics } from '@/analytics/useAnalytics';
+import { classifyQuery, propertyAt, resolveProperty } from '@/api/search';
+import {
+  ACTIVITY_LABELS,
+  type ActivityDays,
+  type ActivityType,
+  fetchTopic,
+  type MapPoint,
+  type Shape,
+} from '@/api/topics';
+import { IconButton } from '@/components/IconButton';
+import { SectionView } from '@/components/SectionView';
+import { openProperty } from '@/features/search/SearchBox';
+import { DEFAULT_TOPIC, isTopic, type Topic, TOPIC_LABELS, TOPICS } from '@/features/topics';
+import { useWidthClass } from '@/layout/breakpoints';
+import { AtlasMap } from '@/map/AtlasMap';
+import { LayerPickerButton } from '@/map/LayerPicker';
+import { addRecent } from '@/storage/recent';
+import { useSaved } from '@/storage/saved';
+import { bevel, Button, Choices, Panel, T } from '@/theme/primitives';
+import { useTheme } from '@/theme/ThemeProvider';
+
+const NO_POINTS: MapPoint[] = [];
+const NO_SHAPES: Shape[] = [];
+
+const DAYS: { key: `${ActivityDays}`; label: string }[] = [
+  { key: '30', label: 'Last 30 days' },
+  { key: '90', label: 'Last 90 days' },
+  { key: '365', label: 'Last year' },
+];
+
+/** One property, one topic. URL matches Atlas: /1400 JOHN F KENNEDY BLVD/property */
+export default function TopicScreen() {
+  const params = useLocalSearchParams<{ address: string; topic: string; map?: string }>();
+  const topic: Topic = isTopic(params.topic) ? params.topic : DEFAULT_TOPIC;
+  const theme = useTheme();
+  const c = theme.colors;
+  const width = useWidthClass();
+  const insets = useSafeAreaInsets();
+  const { trackFeature } = useAnalytics();
+  const saved = useSaved();
+  const [activity, setActivity] = useState<ActivityType>('311');
+  const [days, setDays] = useState<ActivityDays>(30);
+
+  const prop = useQuery({
+    queryKey: ['resolve', params.address],
+    queryFn: async ({ signal }) => {
+      const found = await resolveProperty(params.address, signal);
+      if (!found) reportNoResults('property_page', classifyQuery(params.address), params.address.length);
+      return found;
+    },
+  });
+  const p = prop.data ?? null;
+
+  useEffect(() => {
+    if (p) addRecent(p).catch(() => {});
+  }, [p]);
+
+  const opts = topic === 'nearby-activity' ? { activity, days } : {};
+  const sections = useQuery({
+    queryKey: ['topic', topic, p?.account, opts],
+    queryFn: async ({ signal }) => {
+      const started = Date.now();
+      try {
+        const result = await fetchTopic(topic, p!, opts, signal);
+        reportTopicLoad(topic, Date.now() - started, true, result.sections.length);
+        return result;
+      } catch (e) {
+        if (!signal.aborted) reportTopicLoad(topic, Date.now() - started, false, 0);
+        throw e;
+      }
+    },
+    enabled: !!p,
+  });
+
+  // Tell screen-reader users when a topic finishes loading or fails (the spinner is silent).
+  useEffect(() => {
+    if (sections.isSuccess) AccessibilityInfo.announceForAccessibility(`${TOPIC_LABELS[topic]} loaded`);
+    else if (sections.isError) AccessibilityInfo.announceForAccessibility(`${TOPIC_LABELS[topic]} could not load`);
+  }, [sections.isSuccess, sections.isError, topic]);
+
+  const points: MapPoint[] = sections.data?.points ?? NO_POINTS;
+  const [highlight, setHighlight] = useState<{ lat: number; lon: number; label: string } | null>(null);
+  const shapes: Shape[] = sections.data?.shapes ?? NO_SHAPES;
+  /** Phones: split (map above content), full (map only) or hidden (content only). Tablets: split or full. */
+  const [mapMode, setMapModeState] = useState<'split' | 'full' | 'hidden'>(
+    params.map === 'full' || params.map === 'hidden' ? params.map : 'split',
+  );
+
+  const setMapMode = (mode: 'split' | 'full' | 'hidden') => {
+    setMapModeState(mode);
+    trackFeature('map_mode_changed', { mode, topic });
+  };
+  const setTopic = (t: Topic) => {
+    setHighlight(null);
+    router.setParams({ topic: t });
+  };
+  const onMapPress = async (lat: number, lon: number) => {
+    const hit = await propertyAt(lat, lon).catch(() => null);
+    trackFeature('map_property_tap', { found: !!hit, topic });
+    if (hit && hit.account !== p?.account) openProperty(hit, topic);
+  };
+  const share = () => {
+    if (!p) return;
+    trackFeature('property_shared', { topic });
+    Share.share({
+      message: `${p.address} – Philly Atlas Improved\nphillyatlas://${encodeURIComponent(p.address)}/${topic}`,
+    }).catch(() => {});
+  };
+
+  const header = (
+    <View style={[{ gap: 10 }, theme.style === 'win95' ? [{ backgroundColor: c.surface, padding: 8 }, bevel(theme)] : null]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <T variant="heading" accessibilityRole="header" numberOfLines={2}>
+            {p ? p.address : params.address}
+          </T>
+          {p ? (
+            <T variant="caption">
+              {p.unit ? `Unit ${p.unit} · ` : ''}PHILADELPHIA, PA {p.zip ?? ''} · OPA #{p.account}
+            </T>
+          ) : null}
+        </View>
+        {p ? (
+          <Button
+            label={saved.isSaved(p.account) ? '★ Saved' : '☆ Save'}
+            kind="secondary"
+            accessibilityLabel={saved.isSaved(p.account) ? 'Remove from saved properties' : 'Save this property'}
+            onPress={() => {
+              trackFeature('property_saved_toggled', { saved: !saved.isSaved(p.account) });
+              saved.toggle(p);
+            }}
+          />
+        ) : null}
+        {p ? <Button label="Share" kind="secondary" onPress={share} /> : null}
+      </View>
+      {width === 'compact' ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12 }}>
+          <Choices options={TOPICS.map((t) => ({ key: t, label: TOPIC_LABELS[t] }))} value={topic} onChange={setTopic} wrap={false} />
+        </ScrollView>
+      ) : (
+        <Choices options={TOPICS.map((t) => ({ key: t, label: TOPIC_LABELS[t] }))} value={topic} onChange={setTopic} />
+      )}
+      {topic === 'nearby-activity' ? (
+        <View style={{ gap: 6 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12 }}>
+            <Choices
+              options={(Object.keys(ACTIVITY_LABELS) as ActivityType[]).map((k) => ({ key: k, label: ACTIVITY_LABELS[k] }))}
+              value={activity}
+              onChange={(a) => {
+                setActivity(a);
+                trackFeature('nearby_activity_filter', { activity: a, days });
+              }}
+              wrap={false}
+            />
+          </ScrollView>
+          {activity !== 'vacant' ? (
+            <Choices options={DAYS} value={`${days}`} onChange={(d) => setDays(Number(d) as ActivityDays)} />
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+
+  const body = (() => {
+    if (prop.isLoading) return <ActivityIndicator accessibilityLabel="Loading property" style={{ marginTop: 24 }} color={c.primary} />;
+    if (prop.isError) return <Panel title="Couldn&apos;t load"><T>Check your connection and try again.</T></Panel>;
+    if (!p)
+      return (
+        <Panel title="Not found">
+          <T>No Philadelphia property matches “{params.address}”. This app covers Philadelphia addresses only.</T>
+        </Panel>
+      );
+    if (sections.isLoading) return <ActivityIndicator accessibilityLabel={`Loading ${TOPIC_LABELS[topic]}`} style={{ marginTop: 24 }} color={c.primary} />;
+    if (sections.isError)
+      return (
+        <Panel title="Couldn't load">
+          <T>Some City data services didn&apos;t respond.</T>
+          <Button label="Try again" onPress={() => sections.refetch()} />
+        </Panel>
+      );
+    return (sections.data?.sections ?? []).map((s, i) => (
+      <SectionView
+        key={`${topic}-${i}`}
+        section={s}
+        highlighted={highlight ? `${highlight.lat},${highlight.lon}` : null}
+        onHighlight={(pt) => {
+          setHighlight(pt);
+          if (mapMode === 'hidden') setMapModeState('split');
+          trackFeature('result_highlighted', { topic });
+        }}
+      />
+    ));
+  })();
+
+  const footer = (
+    <T variant="page" style={{ textAlign: 'center', paddingVertical: 12 }}>
+      Data: City of Philadelphia. Not affiliated with the City of Philadelphia.
+    </T>
+  );
+
+  const mapToggle =
+    mapMode === 'full' ? (
+      <IconButton glyph="⤡" label="Show details" onPress={() => setMapMode('split')} />
+    ) : mapMode === 'hidden' ? (
+      <IconButton glyph="◫" label="Show map" onPress={() => setMapMode('split')} />
+    ) : (
+      <>
+        {width === 'compact' ? <IconButton glyph="▤" label="Hide map" onPress={() => setMapMode('hidden')} /> : null}
+        <IconButton glyph="⤢" label="Full-screen map" onPress={() => setMapMode('full')} />
+      </>
+    );
+
+  const toolbar = (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      <IconButton glyph="‹" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <View style={{ flex: 1 }} />
+      {mapMode !== 'hidden' ? <LayerPickerButton /> : null}
+      {mapToggle}
+      <IconButton glyph="⌕" label="New search" onPress={() => router.dismissTo('/')} />
+      <IconButton glyph="⚙︎" label="Settings" onPress={() => router.push('/settings')} />
+    </View>
+  );
+
+  const mapSummary = p
+    ? `Map of ${p.address}${shapes.length ? `, showing ${TOPIC_LABELS[topic].toLowerCase()} outlines` : ''}${points.length ? ` and ${points.length} nearby places` : ''}. The same information is in the list.`
+    : 'Map';
+  const map = <AtlasMap basemap={topic === 'deeds' ? 'dor' : undefined} summary={mapSummary} center={p ?? undefined} points={points} shapes={shapes} highlight={highlight ?? undefined} onPress={onMapPress} paddingTop={width === 'compact' ? insets.top + 50 : 0} />;
+
+  // Full-screen map (any width): map only, with a slim address bar at the bottom.
+  if (mapMode === 'full') {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.background }}>
+        {map}
+        <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 6, left: insets.left + 12, right: insets.right + 12 }}>
+          {toolbar}
+        </View>
+        <View
+          pointerEvents="box-none"
+          style={{ position: 'absolute', left: insets.left + 12, right: insets.right + 60, bottom: insets.bottom + 12 }}>
+          <Panel>
+            <T variant="title" numberOfLines={1}>
+              {p ? p.address : params.address}
+            </T>
+            <T variant="caption">{TOPIC_LABELS[topic]}</T>
+          </Panel>
+        </View>
+      </View>
+    );
+  }
+
+  // Tablets and unfolded foldables: content panel beside the map.
+  if (width !== 'compact') {
+    const panelWidth = width === 'expanded' ? 520 : 400;
+    return (
+      <View style={{ flex: 1, flexDirection: 'row', backgroundColor: c.background }}>
+        <View style={{ width: panelWidth, paddingTop: insets.top + 8, paddingLeft: insets.left }}>
+          <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>{toolbar}</View>
+          <ScrollView contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: insets.bottom + 12 }}>
+            {header}
+            {body}
+            {footer}
+          </ScrollView>
+        </View>
+        <View style={{ flex: 1 }}>{map}</View>
+      </View>
+    );
+  }
+
+  // Phones: map on top, content below (or content only when the map is hidden).
+  return (
+    <View style={{ flex: 1, backgroundColor: c.background }}>
+      {mapMode === 'hidden' ? (
+        <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: 6 }}>{toolbar}</View>
+      ) : (
+        <View style={{ height: '40%' }}>
+          {map}
+          <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 6, left: 12, right: 12 }}>
+            {toolbar}
+          </View>
+        </View>
+      )}
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: insets.bottom + 12 }}>
+        {header}
+        {body}
+        {footer}
+      </ScrollView>
+    </View>
+  );
+}

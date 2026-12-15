@@ -1,0 +1,24 @@
+Philly Atlas Improved puts Philadelphia's public property information in your pocket, laid out for phones, tablets and foldables.
+
+Search any Philadelphia address, OPA account number or DOR map registry number, or tap a building on the map, to see:
+
+• Property assessment: owner, mailing address, assessed value, homestead exemption, year built, last sale
+• Deeds: parcel boundaries, easements and recorded documents
+• Licenses & Inspections: buildings, permits, inspections, violations, appeals, certifications and business licenses
+• Zoning: base district and overlays on the map, zoning permits and documents, appeals, legislation and Registered Community Organizations
+• Voting: next election, your polling place, division boundary and council member contacts
+• City services: nearby schools, police and fire stations, parks
+• Nearby activity: 311 requests, crime, construction and demolition permits, vacant and unsafe buildings
+• Rent benchmarks for the ZIP code from HUD
+
+Also:
+• Recent zoning permits across the city
+• Historic aerial photos back to 1928 and the 1910 Bromley Atlas
+• Save properties and open recently viewed ones offline
+• Share an address from Maps, Messages or Notes straight into the app
+• Light and dark mode, plus Atlas, Material, iOS and Windows 95 themes
+• Built for TalkBack, large text and reduced motion
+
+No account. No ads. No location tracking. Anonymous usage analytics can be turned off.
+
+Data comes from the City of Philadelphia's open data. Philly Atlas Improved is an independent, open-source project and is not affiliated with or endorsed by the City of Philadelphia.

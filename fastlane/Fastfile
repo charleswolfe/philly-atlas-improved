@@ -1,0 +1,96 @@
+# Release lanes. Run in CI (.github/workflows/release.yml) after `npx expo prebuild`.
+# Secrets come from environment variables; see docs/RELEASING.md.
+
+default_platform(:ios)
+
+APP_ID = "com.dataspheresolutions.phillyatlas"
+SHARE_EXTENSION_ID = "#{APP_ID}.share-extension"
+
+platform :ios do
+  private_lane :build_ios do
+    setup_ci if ENV["CI"]
+
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_P8_BASE64"),
+      is_key_content_base64: true,
+    )
+
+    # Certificates and profiles live in a private git repo managed by `fastlane match`.
+    match(type: "appstore", app_identifier: [APP_ID, SHARE_EXTENSION_ID], readonly: true)
+
+    increment_build_number(
+      xcodeproj: "ios/PhillyAtlasImproved.xcodeproj",
+      build_number: ENV.fetch("BUILD_NUMBER", Time.now.strftime("%Y%m%d%H%M")),
+    )
+
+    build_app(
+      workspace: "ios/PhillyAtlasImproved.xcworkspace",
+      scheme: "PhillyAtlasImproved",
+      configuration: "Release",
+      export_method: "app-store",
+      output_directory: "build/ios",
+    )
+  end
+
+  desc "Build and upload to TestFlight"
+  lane :beta do
+    build_ios
+    upload_to_testflight(skip_waiting_for_build_processing: true)
+  end
+
+  desc "Build, upload, and update App Store text (does not submit for review)"
+  lane :release do
+    build_ios
+    upload_to_app_store(
+      metadata_path: "fastlane/metadata",
+      skip_screenshots: true,
+      submit_for_review: false,
+      force: true,
+      precheck_include_in_app_purchases: false,
+    )
+  end
+end
+
+platform :android do
+  private_lane :build_android do
+    keystore = File.expand_path("../build/upload.keystore", __dir__)
+    gradle(
+      project_dir: "android",
+      task: "bundle",
+      build_type: "Release",
+      properties: {
+        "android.injected.signing.store.file" => keystore,
+        "android.injected.signing.store.password" => ENV.fetch("ANDROID_KEYSTORE_PASSWORD"),
+        "android.injected.signing.key.alias" => ENV.fetch("ANDROID_KEY_ALIAS"),
+        "android.injected.signing.key.password" => ENV.fetch("ANDROID_KEY_PASSWORD"),
+      },
+    )
+  end
+
+  desc "Build and upload to the Play Console internal testing track"
+  lane :beta do
+    build_android
+    upload_to_play_store(
+      track: "internal",
+      json_key_data: ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON"),
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+    )
+  end
+
+  desc "Promote to production with store text (staged rollout)"
+  lane :release do
+    build_android
+    upload_to_play_store(
+      track: "production",
+      rollout: "0.2",
+      json_key_data: ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON"),
+      metadata_path: "fastlane/metadata/android",
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+    )
+  end
+end
