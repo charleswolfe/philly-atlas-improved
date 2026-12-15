@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import { useAnalytics } from '@/analytics/useAnalytics';
 import { propertyAt } from '@/api/search';
@@ -15,6 +16,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 /** Home: full-screen map with a single search field (address, OPA account or DOR number). */
 export default function Home() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const width = useWidthClass();
@@ -55,13 +57,13 @@ export default function Home() {
           <SearchBox />
         </View>
         <LayerPickerButton />
-        <IconButton glyph="⚙︎" label="Settings" onPress={() => router.push('/settings')} />
+        <IconButton glyph="⚙︎" label={t('Settings')} onPress={() => router.push('/settings')} />
       </View>
       <View
         pointerEvents="box-none"
         style={{ position: 'absolute', left: insets.left + 12, bottom: insets.bottom + 16 }}>
         <Button
-          label="Recent zoning permits"
+          label={t('Recent zoning permits')}
           onPress={() => {
             trackFeature('zoning_permits_opened', { from: 'home' });
             router.push('/zoning-permits');
@@ -72,7 +74,7 @@ export default function Home() {
         <View
           pointerEvents="none"
           style={{ position: 'absolute', bottom: insets.bottom + 24, alignSelf: 'center', backgroundColor: theme.colors.surface, padding: 10, borderRadius: theme.radius }}>
-          {busy ? <ActivityIndicator color={theme.colors.primary} /> : <T>No property found there. Tap closer to a building.</T>}
+          {busy ? <ActivityIndicator color={theme.colors.primary} /> : <T>{t('No property found there. Tap closer to a building.')}</T>}
         </View>
       ) : null}
     </View>

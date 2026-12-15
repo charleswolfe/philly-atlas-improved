@@ -28,6 +28,10 @@ fastlane on GitHub Actions builds and uploads both apps. See [docs/RELEASING.md]
 
 No keys are committed. For local or test builds, copy `.env.example` to `.env.local` (git-ignored). CI injects keys from GitHub Actions secrets. See [docs/SECRETS.md](docs/SECRETS.md).
 
+## Languages
+
+English, Spanish, Chinese (Simplified), Russian, Polish, French and Vietnamese. The app follows the phone's language, or pick one in Settings. Strings live in `src/i18n/locales/*.json` with the English text as the key; `node scripts/i18n-check.mjs` lists anything missing (CI fails on gaps). City data (owner names, permit descriptions) stays in English. Translations were machine-assisted; native-speaker review is welcome, especially for Spanish.
+
 ## Accessibility
 
 Built for VoiceOver/TalkBack, large text, reduced motion, color-blind and switch users; every theme meets WCAG AA contrast. See [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md).

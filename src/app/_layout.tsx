@@ -6,10 +6,13 @@ import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useFonts } from 'expo-font';
 import { ShareIntentProvider } from 'expo-share-intent';
+import { useTranslation } from 'react-i18next';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
 import { AnalyticsProvider } from '@/analytics/AnalyticsProvider';
+import { loadLanguagePreference } from '@/i18n';
 import { IntentHandlers } from '@/features/IntentHandlers';
 import { MapLayerProvider } from '@/map/layers';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -24,6 +27,7 @@ const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: 'que
 const PERSISTED = new Set(['resolve', 'topic', 'permit']);
 
 function ThemedStack() {
+  const { t } = useTranslation();
   const theme = useTheme();
   const c = theme.colors;
   return (
@@ -37,20 +41,23 @@ function ThemedStack() {
           headerShadowVisible: theme.style !== 'ios',
           contentStyle: { backgroundColor: c.background },
         }}>
-        <Stack.Screen name="index" options={{ headerShown: false, title: 'Map' }} />
+        <Stack.Screen name="index" options={{ headerShown: false, title: t('Map') }} />
         <Stack.Screen name="search" options={{ headerShown: false }} />
         <Stack.Screen name="[address]/[topic]" options={{ headerShown: false }} />
-        <Stack.Screen name="zoning-permits" options={{ title: 'Recent Zoning Permits' }} />
-        <Stack.Screen name="permit/[id]" options={{ title: 'Permit' }} />
-        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-        <Stack.Screen name="about" options={{ title: 'About' }} />
-        <Stack.Screen name="privacy" options={{ title: 'Privacy Policy' }} />
+        <Stack.Screen name="zoning-permits" options={{ title: t('Recent Zoning Permits') }} />
+        <Stack.Screen name="permit/[id]" options={{ title: t('Permit') }} />
+        <Stack.Screen name="settings" options={{ title: t('Settings') }} />
+        <Stack.Screen name="about" options={{ title: t('About') }} />
+        <Stack.Screen name="privacy" options={{ title: t('Privacy Policy') }} />
       </Stack>
     </>
   );
 }
 
 export default function RootLayout() {
+  useEffect(() => {
+    loadLanguagePreference().catch(() => {});
+  }, []);
   // Fonts are only used by the Atlas theme; render immediately and let text reflow once loaded.
   useFonts({ OpenSans_400Regular, OpenSans_600SemiBold, OpenSans_700Bold, Montserrat_700Bold });
   return (

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import type { Section, SectionLink } from '@/api/topics';
 import { useWidthClass } from '@/layout/breakpoints';
@@ -43,6 +44,7 @@ type Props = {
 
 /** Renders one topic section. Tables become record cards on narrow screens and real tables on wide ones. */
 export function SectionView({ section, onHighlight, highlighted }: Props) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const width = useWidthClass();
   const c = theme.colors;
@@ -99,14 +101,14 @@ export function SectionView({ section, onHighlight, highlighted }: Props) {
       .map((col, ci) => (r[col.key] ? (ci === 0 ? r[col.key] : `${col.label}: ${r[col.key]}`) : null))
       .filter(Boolean)
       .join('. ');
-  const hint = (r: Row) => (r._href ? 'Opens a web page' : r._account ? 'Opens this property' : 'Shows it on the map');
+  const hint = (r: Row) => (r._href ? t('Opens a web page') : r._account ? t('Opens this property') : t('Shows it on the map'));
 
   return (
     <Panel title={section.title}>
       {section.note ? <T variant="caption">{section.note}</T> : null}
       {sortable && rows.length > 1 ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <T variant="caption">Sort by</T>
+          <T variant="caption">{t('Sort by')}</T>
           <Choices
             options={sortable.map((k) => ({ key: k, label: columns.find((col) => col.key === k)?.label ?? k }))}
             value={sortKey ?? sortable[0]}
@@ -193,7 +195,7 @@ export function SectionView({ section, onHighlight, highlighted }: Props) {
         <View style={{ alignItems: 'flex-start' }}>
           <Button
             kind="secondary"
-            label={expanded ? 'Show fewer' : `Show all ${rows.length}`}
+            label={expanded ? t('Show fewer') : t('Show all {{count}}', { count: rows.length })}
             onPress={() => setExpanded((e) => !e)}
           />
         </View>

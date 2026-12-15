@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { useAnalytics } from '@/analytics/useAnalytics';
 import { IconButton } from '@/components/IconButton';
@@ -10,6 +11,7 @@ import { MAP_LAYERS, useMapLayer } from './layers';
 
 /** Button that opens a list of basemaps: street map, aerials by year, historic maps. */
 export function LayerPickerButton() {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const { layer, setLayer } = useMapLayer();
   const { trackFeature } = useAnalytics();
@@ -17,11 +19,11 @@ export function LayerPickerButton() {
   const c = theme.colors;
   return (
     <>
-      <IconButton glyph="◩" label="Map layers and historic imagery" onPress={() => setOpen(true)} />
+      <IconButton glyph="◩" label={t('Map layers and historic imagery')} onPress={() => setOpen(true)} />
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={{ flex: 1, backgroundColor: '#0006', justifyContent: 'center', padding: 24 }} onPress={() => setOpen(false)}>
           <Pressable style={{ maxHeight: '80%', width: '100%', maxWidth: 420, alignSelf: 'center' }} onPress={() => {}}>
-            <Panel title="Map & historic imagery">
+            <Panel title={t('Map & historic imagery')}>
               <ScrollView style={{ maxHeight: 460 }}>
                 {MAP_LAYERS.map((l) => {
                   const active = l.id === layer;
@@ -42,14 +44,14 @@ export function LayerPickerButton() {
                       }}>
                       <T style={{ fontWeight: active ? '700' : '400', color: active && theme.style === 'win95' ? c.onPrimary : c.text }}>
                         {active ? '● ' : '○ '}
-                        {l.label}
+                        {t(l.label)}
                       </T>
                     </Pressable>
                   );
                 })}
               </ScrollView>
               <View style={{ paddingTop: 6 }}>
-                <T variant="caption">Imagery: City of Philadelphia, DVRPC, USGS.</T>
+                <T variant="caption">{t('Imagery: City of Philadelphia, DVRPC, USGS.')}</T>
               </View>
             </Panel>
           </Pressable>

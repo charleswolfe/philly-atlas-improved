@@ -1,4 +1,5 @@
 import { type ReactNode } from 'react';
+import { t } from '@/i18n';
 import { openExternal } from '@/lib/openExternal';
 import {
   Pressable,
@@ -181,7 +182,7 @@ export function Panel({
 export function FieldRow({ label, value, href }: { label: string; value?: string | null; href?: string }) {
   const theme = useTheme();
   const shown = value === null || value === undefined || value === '' ? '—' : value;
-  const spoken = value === null || value === undefined || value === '' ? 'not available' : value;
+  const spoken = value === null || value === undefined || value === '' ? t('not available') : value;
   return (
     <View
       // Read label and value together ("Owners: City of Phila") instead of as two stops.

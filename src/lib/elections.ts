@@ -33,5 +33,5 @@ export function nextElection(today: Date = new Date()): Election {
   return electionsInYear(today.getFullYear() + 1)[0];
 }
 
-export const formatElectionDate = (d: Date) =>
-  d.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+export const formatElectionDate = (d: Date, locale = 'en-US') =>
+  d.toLocaleDateString(locale, { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });

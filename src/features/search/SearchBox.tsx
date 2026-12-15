@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { reportNoResults } from '@/analytics/telemetry';
 import { useAnalytics } from '@/analytics/useAnalytics';
@@ -29,6 +30,7 @@ export function openProperty(p: Pick<PropertyRef, 'account' | 'address' | 'unit'
 
 /** Address / OPA / DOR search with suggestions and recent lookups. */
 export function SearchBox({ initial = '', autoFocus = false }: { initial?: string; autoFocus?: boolean }) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const c = theme.colors;
   const [text, setText] = useState(initial);
@@ -87,13 +89,13 @@ export function SearchBox({ initial = '', autoFocus = false }: { initial?: strin
         }}
         onBlur={() => setTimeout(() => setFocused(false), 150)}
         autoFocus={autoFocus}
-        placeholder="Address, OPA account, or DOR number"
+        placeholder={t('Address, OPA account, or DOR number')}
         returnKeyType="search"
         autoCorrect={false}
         autoCapitalize="characters"
         clearButtonMode="while-editing"
-        accessibilityLabel="Search for an address, OPA account, or DOR number"
-        accessibilityHint="Suggestions appear below as you type"
+        accessibilityLabel={t('Search for an address, OPA account, or DOR number')}
+        accessibilityHint={t('Suggestions appear below as you type')}
         style={theme.style === 'win95' ? undefined : { backgroundColor: c.surface }}
       />
       {showList ? (
@@ -106,7 +108,7 @@ export function SearchBox({ initial = '', autoFocus = false }: { initial?: strin
           ]}>
           {!text.trim() ? (
             <T variant="caption" style={{ paddingHorizontal: 12, paddingTop: 8 }}>
-              {saved.items.length ? 'Saved & recent' : 'Recent'}
+              {saved.items.length ? t('Saved & recent') : t('Recent')}
             </T>
           ) : null}
           {suggestions.isFetching && text.trim() ? <ActivityIndicator style={{ padding: 12 }} color={c.primary} /> : null}
@@ -123,20 +125,20 @@ export function SearchBox({ initial = '', autoFocus = false }: { initial?: strin
               <T>
                 {savedAccounts.has(p.account) ? '★ ' : ''}
                 {p.address}
-                {p.unit ? ` · Unit ${p.unit}` : ''}
+                {p.unit ? ` · ${t('Unit {{unit}}', { unit: p.unit })}` : ''}
               </T>
               <T variant="caption">OPA #{p.account}</T>
             </Pressable>
           ))}
           {text.trim() && !suggestions.isFetching && suggestions.isSuccess && list.length === 0 ? (
             <T variant="caption" style={{ padding: 12 }}>
-              No Philadelphia properties match. This app covers Philadelphia addresses only.
-            </T>
+          {t('No Philadelphia properties match. This app covers Philadelphia addresses only.')}
+        </T>
           ) : null}
           {suggestions.isError && text.trim() ? (
             <T variant="caption" style={{ padding: 12, color: c.danger }}>
-              Search is unavailable right now. Check your connection.
-            </T>
+          {t('Search is unavailable right now. Check your connection.')}
+        </T>
           ) : null}
         </View>
       ) : null}

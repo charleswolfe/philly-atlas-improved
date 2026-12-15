@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 
 import { reportNoResults, reportTopicLoad } from '@/analytics/telemetry';
 import { useAnalytics } from '@/analytics/useAnalytics';
@@ -38,6 +39,7 @@ const DAYS: { key: `${ActivityDays}`; label: string }[] = [
 
 /** One property, one topic. URL matches Atlas: /1400 JOHN F KENNEDY BLVD/property */
 export default function TopicScreen() {
+  const { t, i18n } = useTranslation();
   const params = useLocalSearchParams<{ address: string; topic: string; map?: string }>();
   const topic: Topic = isTopic(params.topic) ? params.topic : DEFAULT_TOPIC;
   const theme = useTheme();
@@ -65,7 +67,8 @@ export default function TopicScreen() {
 
   const opts = topic === 'nearby-activity' ? { activity, days } : {};
   const sections = useQuery({
-    queryKey: ['topic', topic, p?.account, opts],
+    // Results contain translated labels, so cache them per language.
+    queryKey: ['topic', topic, p?.account, opts, i18n.language],
     queryFn: async ({ signal }) => {
       const started = Date.now();
       try {
@@ -82,9 +85,9 @@ export default function TopicScreen() {
 
   // Tell screen-reader users when a topic finishes loading or fails (the spinner is silent).
   useEffect(() => {
-    if (sections.isSuccess) AccessibilityInfo.announceForAccessibility(`${TOPIC_LABELS[topic]} loaded`);
-    else if (sections.isError) AccessibilityInfo.announceForAccessibility(`${TOPIC_LABELS[topic]} could not load`);
-  }, [sections.isSuccess, sections.isError, topic]);
+    if (sections.isSuccess) AccessibilityInfo.announceForAccessibility(t('{{topic}} loaded', { topic: t(TOPIC_LABELS[topic]) }));
+    else if (sections.isError) AccessibilityInfo.announceForAccessibility(t('{{topic}} could not load', { topic: t(TOPIC_LABELS[topic]) }));
+  }, [sections.isSuccess, sections.isError, topic, t]);
 
   const points: MapPoint[] = sections.data?.points ?? NO_POINTS;
   const [highlight, setHighlight] = useState<{ lat: number; lon: number; label: string } | null>(null);
@@ -124,35 +127,35 @@ export default function TopicScreen() {
           </T>
           {p ? (
             <T variant="caption">
-              {p.unit ? `Unit ${p.unit} · ` : ''}PHILADELPHIA, PA {p.zip ?? ''} · OPA #{p.account}
+              {p.unit ? `${t('Unit {{unit}}', { unit: p.unit })} · ` : ''}PHILADELPHIA, PA {p.zip ?? ''} · OPA #{p.account}
             </T>
           ) : null}
         </View>
         {p ? (
           <Button
-            label={saved.isSaved(p.account) ? '★ Saved' : '☆ Save'}
+            label={saved.isSaved(p.account) ? `★ ${t('Saved')}` : `☆ ${t('Save')}`}
             kind="secondary"
-            accessibilityLabel={saved.isSaved(p.account) ? 'Remove from saved properties' : 'Save this property'}
+            accessibilityLabel={saved.isSaved(p.account) ? t('Remove from saved properties') : t('Save this property')}
             onPress={() => {
               trackFeature('property_saved_toggled', { saved: !saved.isSaved(p.account) });
               saved.toggle(p);
             }}
           />
         ) : null}
-        {p ? <Button label="Share" kind="secondary" onPress={share} /> : null}
+        {p ? <Button label={t('Share')} kind="secondary" onPress={share} /> : null}
       </View>
       {width === 'compact' ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12 }}>
-          <Choices options={TOPICS.map((t) => ({ key: t, label: TOPIC_LABELS[t] }))} value={topic} onChange={setTopic} wrap={false} />
+          <Choices options={TOPICS.map((k) => ({ key: k, label: t(TOPIC_LABELS[k]) }))} value={topic} onChange={setTopic} wrap={false} />
         </ScrollView>
       ) : (
-        <Choices options={TOPICS.map((t) => ({ key: t, label: TOPIC_LABELS[t] }))} value={topic} onChange={setTopic} />
+        <Choices options={TOPICS.map((k) => ({ key: k, label: t(TOPIC_LABELS[k]) }))} value={topic} onChange={setTopic} />
       )}
       {topic === 'nearby-activity' ? (
         <View style={{ gap: 6 }}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12 }}>
             <Choices
-              options={(Object.keys(ACTIVITY_LABELS) as ActivityType[]).map((k) => ({ key: k, label: ACTIVITY_LABELS[k] }))}
+              options={(Object.keys(ACTIVITY_LABELS) as ActivityType[]).map((k) => ({ key: k, label: t(ACTIVITY_LABELS[k]) }))}
               value={activity}
               onChange={(a) => {
                 setActivity(a);
@@ -162,7 +165,7 @@ export default function TopicScreen() {
             />
           </ScrollView>
           {activity !== 'vacant' ? (
-            <Choices options={DAYS} value={`${days}`} onChange={(d) => setDays(Number(d) as ActivityDays)} />
+            <Choices options={DAYS.map((d) => ({ ...d, label: t(d.label) }))} value={`${days}`} onChange={(d) => setDays(Number(d) as ActivityDays)} />
           ) : null}
         </View>
       ) : null}
@@ -170,20 +173,20 @@ export default function TopicScreen() {
   );
 
   const body = (() => {
-    if (prop.isLoading) return <ActivityIndicator accessibilityLabel="Loading property" style={{ marginTop: 24 }} color={c.primary} />;
-    if (prop.isError) return <Panel title="Couldn&apos;t load"><T>Check your connection and try again.</T></Panel>;
+    if (prop.isLoading) return <ActivityIndicator accessibilityLabel={t('Loading property')} style={{ marginTop: 24 }} color={c.primary} />;
+    if (prop.isError) return <Panel title={t("Couldn't load")}><T>{t('Check your connection and try again.')}</T></Panel>;
     if (!p)
       return (
-        <Panel title="Not found">
+        <Panel title={t('Not found')}>
           <T>No Philadelphia property matches “{params.address}”. This app covers Philadelphia addresses only.</T>
         </Panel>
       );
     if (sections.isLoading) return <ActivityIndicator accessibilityLabel={`Loading ${TOPIC_LABELS[topic]}`} style={{ marginTop: 24 }} color={c.primary} />;
     if (sections.isError)
       return (
-        <Panel title="Couldn't load">
-          <T>Some City data services didn&apos;t respond.</T>
-          <Button label="Try again" onPress={() => sections.refetch()} />
+        <Panel title={t('Couldn\'t load')}>
+          <T>{t("Some City data services didn't respond.")}</T>
+          <Button label={t('Try again')} onPress={() => sections.refetch()} />
         </Panel>
       );
     return (sections.data?.sections ?? []).map((s, i) => (
@@ -202,36 +205,43 @@ export default function TopicScreen() {
 
   const footer = (
     <T variant="page" style={{ textAlign: 'center', paddingVertical: 12 }}>
-      Data: City of Philadelphia. Not affiliated with the City of Philadelphia.
-    </T>
+          {t('Data: City of Philadelphia. Not affiliated with the City of Philadelphia.')}
+        </T>
   );
 
   const mapToggle =
     mapMode === 'full' ? (
-      <IconButton glyph="⤡" label="Show details" onPress={() => setMapMode('split')} />
+      <IconButton glyph="⤡" label={t('Show details')} onPress={() => setMapMode('split')} />
     ) : mapMode === 'hidden' ? (
-      <IconButton glyph="◫" label="Show map" onPress={() => setMapMode('split')} />
+      <IconButton glyph="◫" label={t('Show map')} onPress={() => setMapMode('split')} />
     ) : (
       <>
-        {width === 'compact' ? <IconButton glyph="▤" label="Hide map" onPress={() => setMapMode('hidden')} /> : null}
-        <IconButton glyph="⤢" label="Full-screen map" onPress={() => setMapMode('full')} />
+        {width === 'compact' ? <IconButton glyph="▤" label={t('Hide map')} onPress={() => setMapMode('hidden')} /> : null}
+        <IconButton glyph="⤢" label={t('Full-screen map')} onPress={() => setMapMode('full')} />
       </>
     );
 
   const toolbar = (
     <View style={{ flexDirection: 'row', gap: 8 }}>
-      <IconButton glyph="‹" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      <IconButton glyph="‹" label={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <View style={{ flex: 1 }} />
       {mapMode !== 'hidden' ? <LayerPickerButton /> : null}
       {mapToggle}
-      <IconButton glyph="⌕" label="New search" onPress={() => router.dismissTo('/')} />
-      <IconButton glyph="⚙︎" label="Settings" onPress={() => router.push('/settings')} />
+      <IconButton glyph="⌕" label={t('New search')} onPress={() => router.dismissTo('/')} />
+      <IconButton glyph="⚙︎" label={t('Settings')} onPress={() => router.push('/settings')} />
     </View>
   );
 
   const mapSummary = p
-    ? `Map of ${p.address}${shapes.length ? `, showing ${TOPIC_LABELS[topic].toLowerCase()} outlines` : ''}${points.length ? ` and ${points.length} nearby places` : ''}. The same information is in the list.`
-    : 'Map';
+    ? [
+        t('Map of {{address}}', { address: p.address }),
+        shapes.length ? t('showing {{topic}} outlines', { topic: t(TOPIC_LABELS[topic]) }) : null,
+        points.length ? t('{{count}} nearby places', { count: points.length }) : null,
+        t('The same information is in the list.'),
+      ]
+        .filter(Boolean)
+        .join('. ')
+    : t('Map');
   const map = <AtlasMap basemap={topic === 'deeds' ? 'dor' : undefined} summary={mapSummary} center={p ?? undefined} points={points} shapes={shapes} highlight={highlight ?? undefined} onPress={onMapPress} paddingTop={width === 'compact' ? insets.top + 50 : 0} />;
 
   // Full-screen map (any width): map only, with a slim address bar at the bottom.
@@ -249,7 +259,7 @@ export default function TopicScreen() {
             <T variant="title" numberOfLines={1}>
               {p ? p.address : params.address}
             </T>
-            <T variant="caption">{TOPIC_LABELS[topic]}</T>
+            <T variant="caption">{t(TOPIC_LABELS[topic])}</T>
           </Panel>
         </View>
       </View>

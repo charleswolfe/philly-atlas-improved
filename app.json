@@ -12,8 +12,19 @@
       "bundleIdentifier": "com.dataspheresolutions.phillyatlas",
       "supportsTablet": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
-      }
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleLocalizations": [
+          "en",
+          "es",
+          "zh-Hans",
+          "ru",
+          "pl",
+          "fr",
+          "vi"
+        ],
+        "CFBundleDevelopmentRegion": "en"
+      },
+      "appleTeamId": "KDJXR4WT36"
     },
     "android": {
       "adaptiveIcon": {

@@ -19,6 +19,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test -- --ci
       - run: node scripts/check-contrast.mjs
+      - run: node scripts/i18n-check.mjs --strict
 
   secret-scan:
     runs-on: ubuntu-latest

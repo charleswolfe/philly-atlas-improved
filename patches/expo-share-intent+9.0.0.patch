@@ -1,0 +1,42 @@
+diff --git a/node_modules/expo-share-intent/plugin/build/ios/ShareExtensionViewController.swift b/node_modules/expo-share-intent/plugin/build/ios/ShareExtensionViewController.swift
+index f1f4b72..0f23044 100644
+--- a/node_modules/expo-share-intent/plugin/build/ios/ShareExtensionViewController.swift
++++ b/node_modules/expo-share-intent/plugin/build/ios/ShareExtensionViewController.swift
+@@ -388,7 +388,7 @@ class ShareViewController: UIViewController {
+           let copied = Self.copyFile(at: url, to: newPath)
+           if copied {
+             guard
+-              let sharedFile = self.getSharedMediaFile(
++              let sharedFile = await self.getSharedMediaFile(
+                 forVideo: newPath, fileName: fileName, fileSize: fileSize, mimeType: mimeType)
+             else {
+               return
+@@ -568,19 +568,21 @@ class ShareViewController: UIViewController {
+     return true
+   }
+ 
+-  private func getSharedMediaFile(forVideo: URL, fileName: String, fileSize: Int?, mimeType: String)
++  private func getSharedMediaFile(forVideo: URL, fileName: String, fileSize: Int?, mimeType: String) async
+     -> SharedMediaFile?
+   {
+-    let asset = AVAsset(url: forVideo)
++    let asset = AVURLAsset(url: forVideo)
+     let thumbnailPath = getThumbnailPath(for: forVideo)
+-    let duration = (CMTimeGetSeconds(asset.duration) * 1000).rounded()
++    let assetDuration = (try? await asset.load(.duration)) ?? .zero
++    let duration = (CMTimeGetSeconds(assetDuration) * 1000).rounded()
+     var trackWidth: Int? = nil
+     var trackHeight: Int? = nil
+ 
+-    // get video info
+-    let track = asset.tracks(withMediaType: AVMediaType.video).first ?? nil
+-    if track != nil {
+-      let size = track!.naturalSize.applying(track!.preferredTransform)
++    // get video info (async loading APIs, iOS 15+)
++    if let track = try? await asset.loadTracks(withMediaType: .video).first,
++      let (naturalSize, transform) = try? await track.load(.naturalSize, .preferredTransform)
++    {
++      let size = naturalSize.applying(transform)
+       trackWidth = abs(Int(size.width))
+       trackHeight = abs(Int(size.height))
+     }

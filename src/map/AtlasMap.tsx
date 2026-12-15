@@ -3,6 +3,7 @@ import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 
 import type { MapPoint, Shape } from '@/api/topics';
+import { t } from '@/i18n';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { useMapLayer } from './layers';
@@ -89,7 +90,7 @@ export function AtlasMap({ center, points, shapes, highlight, basemap, onPress, 
       // one-line summary and skip the web view's internals. Tapping the map is never required.
       accessible
       accessibilityRole="image"
-      accessibilityLabel={summary ?? 'Map'}
+      accessibilityLabel={summary ?? t('Map')}
       importantForAccessibility="yes"
       onLayout={() => ref.current?.injectJavaScript('window.resize && window.resize(); true;')}>
       <WebViewView

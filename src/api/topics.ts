@@ -2,6 +2,7 @@ import hudFmr from '@/data/hud-fmr.json';
 import type { Topic } from '@/features/topics';
 
 import { arcgisNear, arcgisShapes, arcgisWhere, distanceMeters, type GeoJSONGeometry } from './arcgis';
+import { currentLocale, t } from '@/i18n';
 import { formatElectionDate, nextElection } from '@/lib/elections';
 
 import { cartoQuery, sqlString } from './carto';
@@ -83,16 +84,16 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
 // ---------------------------------------------------------------------------
 
 const money = (n: unknown) =>
-  n === null || n === undefined || n === '' ? null : `$${Math.round(Number(n)).toLocaleString('en-US')}`;
+  n === null || n === undefined || n === '' ? null : `$${Math.round(Number(n)).toLocaleString(currentLocale())}`;
 const date = (v: unknown) => {
   if (!v) return null;
   const d = new Date(String(v));
-  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('en-US', { timeZone: 'America/New_York' });
+  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleDateString(currentLocale(), { timeZone: 'America/New_York' });
 };
 const num = (n: unknown, unit = '') =>
-  n === null || n === undefined || n === '' ? null : `${Number(n).toLocaleString('en-US')}${unit}`;
+  n === null || n === undefined || n === '' ? null : `${Number(n).toLocaleString(currentLocale())}${unit}`;
 const str = (v: unknown) => (v === null || v === undefined ? '' : String(v).trim());
-const feet = (meters: number) => `${Math.round(meters * 3.28084).toLocaleString('en-US')} ft`;
+const feet = (meters: number) => `${Math.round(meters * 3.28084).toLocaleString(currentLocale())} ft`;
 const miles = (meters: number) => `${(meters / 1609.344).toFixed(2)} mi`;
 const point = (p: PropertyRef) => `ST_SetSRID(ST_Point(${Number(p.lon)}, ${Number(p.lat)}), 4326)`;
 
@@ -120,7 +121,7 @@ async function property(p: PropertyRef, signal?: AbortSignal): Promise<Section[]
     `SELECT * FROM opa_properties_public WHERE parcel_number = ${sqlString(p.account)} LIMIT 1`,
     signal,
   );
-  if (!r) return [{ kind: 'notice', text: 'No property assessment record found.' }];
+  if (!r) return [{ kind: 'notice', text: t('No property assessment record found.') }];
   const mailing = [r.mailing_care_of, r.mailing_address_1, r.mailing_address_2, r.mailing_street, r.mailing_city_state, r.mailing_zip]
     .map(str)
     .filter(Boolean)
@@ -129,35 +130,37 @@ async function property(p: PropertyRef, signal?: AbortSignal): Promise<Section[]
   return [
     {
       kind: 'fields',
-      title: 'Property Assessment',
-      note: 'Source: Office of Property Assessment (OPA).',
+      title: t('Property Assessment'),
+      note: t('Source: Office of Property Assessment (OPA).'),
       fields: [
-        { label: 'OPA Account #', value: str(r.parcel_number) },
-        { label: 'OPA Address', value: [str(r.location), str(r.unit) && `Unit ${str(r.unit)}`].filter(Boolean).join(' ') },
-        { label: 'Owners', value: [str(r.owner_1), str(r.owner_2)].filter(Boolean).join(', ') },
-        { label: 'Mailing Address', value: mailing || null },
-        { label: 'Building Description', value: str(r.building_code_description_new) || str(r.building_code_description) },
-        { label: 'Category', value: str(r.category_code_description) },
-        { label: 'Zoning', value: str(r.zoning) },
-        { label: 'Improvement Area', value: num(r.total_livable_area, ' sq ft') },
-        { label: 'Lot Area', value: num(r.total_area, ' sq ft') },
-        { label: 'Year Built', value: str(r.year_built) ? `${str(r.year_built)}${r.year_built_estimate === 'Y' ? ' (estimated)' : ''}` : null },
-        { label: 'Assessed (Market) Value', value: money(r.market_value) },
-        { label: 'Taxable Land', value: money(r.taxable_land) },
-        { label: 'Taxable Building', value: money(r.taxable_building) },
-        { label: 'Exempt Land', value: money(r.exempt_land) },
-        { label: 'Exempt Building', value: money(r.exempt_building) },
+        { label: t('OPA Account #'), value: str(r.parcel_number) },
+        { label: t('OPA Address'), value: [str(r.location), str(r.unit) && t('Unit {{unit}}', { unit: str(r.unit) })].filter(Boolean).join(' ') },
+        { label: t('Owners'), value: [str(r.owner_1), str(r.owner_2)].filter(Boolean).join(', ') },
+        { label: t('Mailing Address'), value: mailing || null },
+        { label: t('Building Description'), value: str(r.building_code_description_new) || str(r.building_code_description) },
+        { label: t('Category'), value: str(r.category_code_description) },
+        { label: t('Zoning'), value: str(r.zoning) },
+        { label: t('Improvement Area'), value: num(r.total_livable_area, ' sq ft') },
+        { label: t('Lot Area'), value: num(r.total_area, ' sq ft') },
+        { label: t('Year Built'), value: str(r.year_built) ? `${str(r.year_built)}${r.year_built_estimate === 'Y' ? ` (${t('estimated')})` : ''}` : null },
+        { label: t('Assessed (Market) Value'), value: money(r.market_value) },
+        { label: t('Taxable Land'), value: money(r.taxable_land) },
+        { label: t('Taxable Building'), value: money(r.taxable_building) },
+        { label: t('Exempt Land'), value: money(r.exempt_land) },
+        { label: t('Exempt Building'), value: money(r.exempt_building) },
         {
-          label: 'Homestead Exemption',
-          value: homestead ? `Yes (${money(r.homestead_exemption)})` : 'This property does not have the homestead exemption',
+          label: t('Homestead Exemption'),
+          value: homestead
+            ? t('Yes ({{amount}})', { amount: money(r.homestead_exemption) })
+            : t('This property does not have the homestead exemption'),
         },
-        { label: 'Sale Date', value: date(r.sale_date) },
-        { label: 'Sale Price', value: money(r.sale_price) },
+        { label: t('Sale Date'), value: date(r.sale_date) },
+        { label: t('Sale Price'), value: money(r.sale_price) },
       ],
       links: [
-        { label: 'View tax balance & pay bill', href: `https://www.phila.gov/revenue/realestatetax/?txtBRTNo=${p.account}` },
-        { label: 'Learn about property tax programs', href: 'https://www.phila.gov/services/payments-assistance-taxes/payment-plans-and-assistance-programs/' },
-        { label: 'See more at Property Search', href: `https://property.phila.gov/?p=${p.account}` },
+        { label: t('View tax balance & pay bill'), href: `https://www.phila.gov/revenue/realestatetax/?txtBRTNo=${p.account}` },
+        { label: t('Learn about property tax programs'), href: 'https://www.phila.gov/services/payments-assistance-taxes/payment-plans-and-assistance-programs/' },
+        { label: t('See more at Property Search'), href: `https://property.phila.gov/?p=${p.account}` },
       ],
     },
   ];
@@ -170,19 +173,19 @@ function rentBenchmarks(p: PropertyRef): Section | null {
   const zip = (p.zip ?? '').slice(0, 5);
   const row = (hudFmr.zips as Record<string, Fmr>)[zip];
   if (!row) return null;
-  const m = (n: number | null) => (n == null ? null : `${money(n)}/mo`);
+  const m = (n: number | null) => (n == null ? null : t('{{amount}}/mo', { amount: money(n) }));
   return {
     kind: 'fields',
-    title: `Rent Benchmarks – ZIP ${zip}`,
-    note: `HUD Small Area Fair Market Rents${hudFmr.year ? `, FY${hudFmr.year}` : ''}. Typical rents for the ZIP code (40th percentile), not an estimate for this property.`,
+    title: t('Rent Benchmarks – ZIP {{zip}}', { zip }),
+    note: `${t('HUD Small Area Fair Market Rents')}${hudFmr.year ? `, FY${hudFmr.year}` : ''}. ${t('Typical rents for the ZIP code (40th percentile), not an estimate for this property.')}`,
     fields: [
-      { label: 'Studio', value: m(row.efficiency) },
-      { label: '1 Bedroom', value: m(row.oneBedroom) },
-      { label: '2 Bedrooms', value: m(row.twoBedroom) },
-      { label: '3 Bedrooms', value: m(row.threeBedroom) },
-      { label: '4 Bedrooms', value: m(row.fourBedroom) },
+      { label: t('Studio'), value: m(row.efficiency) },
+      { label: t('1 Bedroom'), value: m(row.oneBedroom) },
+      { label: t('2 Bedrooms'), value: m(row.twoBedroom) },
+      { label: t('3 Bedrooms'), value: m(row.threeBedroom) },
+      { label: t('4 Bedrooms'), value: m(row.fourBedroom) },
     ],
-    links: [{ label: 'About Fair Market Rents (HUD)', href: 'https://www.huduser.gov/portal/datasets/fmr.html' }],
+    links: [{ label: t('About Fair Market Rents (HUD)'), href: 'https://www.huduser.gov/portal/datasets/fmr.html' }],
   };
 }
 
@@ -195,12 +198,12 @@ async function condos(p: PropertyRef, signal?: AbortSignal): Promise<Section[]> 
   return [
     {
       kind: 'records',
-      title: `Condominiums (${rows.length})`,
+      title: `${t('Condominiums')} (${rows.length})`,
       columns: [
-        { key: 'unit', label: 'Unit' },
-        { key: 'account', label: 'OPA Account #' },
-        { key: 'owner', label: 'Owner' },
-        { key: 'value', label: 'Assessed Value' },
+        { key: 'unit', label: t('Unit') },
+        { key: 'account', label: t('OPA Account #') },
+        { key: 'owner', label: t('Owner') },
+        { key: 'value', label: t('Assessed Value') },
       ],
       rows: rows.map((r) => ({
         unit: str(r.unit),
@@ -209,7 +212,7 @@ async function condos(p: PropertyRef, signal?: AbortSignal): Promise<Section[]> 
         value: money(r.market_value) ?? '',
         _account: str(r.parcel_number),
       })),
-      empty: 'No condominium units at this address.',
+      empty: t('No condominium units at this address.'),
     },
   ];
 }
@@ -232,39 +235,39 @@ async function deeds(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult>
     arcgisShapes<{ easementtype: number }>('DOR_Easement', p.lon, p.lat, { meters: 120, outFields: 'easementtype' }, signal).catch(() => []),
   ]);
   const shapes: Shape[] = [
-    ...easements.filter((e) => e.geometry).map((e) => ({ geometry: e.geometry!, kind: 'easement' as const, label: 'Easement' })),
+    ...easements.filter((e) => e.geometry).map((e) => ({ geometry: e.geometry!, kind: 'easement' as const, label: t('Easement') })),
     ...parcelShape,
   ];
   const parcelAddress = (d: Record<string, string | number | null>) =>
-    [str(d.house) + str(d.suf), str(d.stdir), str(d.stnam), str(d.stdes), str(d.unit) && `Unit ${str(d.unit)}`].filter(Boolean).join(' ') || null;
+    [str(d.house) + str(d.suf), str(d.stdir), str(d.stnam), str(d.stdes), str(d.unit) && t('Unit {{unit}}', { unit: str(d.unit) })].filter(Boolean).join(' ') || null;
   const sections: Section[] = parcels.map((d) => ({
     kind: 'fields',
-    title: `Parcel ${str(d.mapreg) || '(no map registry #)'}`,
-    note: 'Source: Department of Records. Boundaries are for reference only and do not replace recorded deeds or surveys.',
+    title: str(d.mapreg) ? t('Parcel {{id}}', { id: str(d.mapreg) }) : t('Parcel (no map registry #)'),
+    note: t('Source: Department of Records. Boundaries are for reference only and do not replace recorded deeds or surveys.'),
     fields: [
-      { label: 'Map Registry #', value: str(d.mapreg) },
-      { label: 'Parcel Address', value: parcelAddress(d) },
-      { label: 'Status', value: Number(d.status) === 1 ? 'Active' : Number(d.status) === 2 ? 'Inactive' : str(d.status) },
-      { label: 'Origination Date', value: date(d.orig_date) },
-      { label: 'Inactive Date', value: date(d.inactdate) },
-      { label: 'Is Condo', value: str(d.condoflag) === '1' ? 'Yes' : 'No' },
-      { label: 'Has Air Rights', value: str(d.separated_rights) ? 'Yes' : 'No' },
-      { label: 'Perimeter', value: num(d.perimeter_ft, ' ft') },
-      { label: 'Area', value: num(d.area_sqft, ' sq ft') },
+      { label: t('Map Registry #'), value: str(d.mapreg) },
+      { label: t('Parcel Address'), value: parcelAddress(d) },
+      { label: t('Status'), value: Number(d.status) === 1 ? t('Active') : Number(d.status) === 2 ? t('Inactive') : str(d.status) },
+      { label: t('Origination Date'), value: date(d.orig_date) },
+      { label: t('Inactive Date'), value: date(d.inactdate) },
+      { label: t('Is Condo'), value: str(d.condoflag) === '1' ? t('Yes') : t('No') },
+      { label: t('Has Air Rights'), value: str(d.separated_rights) ? t('Yes') : t('No') },
+      { label: t('Perimeter'), value: num(d.perimeter_ft, ' ft') },
+      { label: t('Area'), value: num(d.area_sqft, ' sq ft') },
     ],
   }));
-  if (!parcels.length) sections.push({ kind: 'notice', title: 'Parcels', text: 'No Department of Records parcel found at this location.' });
+  if (!parcels.length) sections.push({ kind: 'notice', title: t('Parcels'), text: t('No Department of Records parcel found at this location.') });
   sections.push({
     kind: 'records',
-    title: `Documents (${docs.length})`,
-    note: 'Documents recorded from December 1999 forward; may not be a complete title history. Free watermarked copies are available on PhilaDox.',
+    title: `${t('Documents')} (${docs.length})`,
+    note: t('Documents recorded from December 1999 forward; may not be a complete title history. Free watermarked copies are available on PhilaDox.'),
     columns: [
-      { key: 'id', label: 'ID' },
-      { key: 'date', label: 'Date' },
-      { key: 'type', label: 'Type' },
-      { key: 'grantor', label: 'Grantor' },
-      { key: 'grantee', label: 'Grantee' },
-      { key: 'unit', label: 'Unit #' },
+      { key: 'id', label: t('ID') },
+      { key: 'date', label: t('Date') },
+      { key: 'type', label: t('Type') },
+      { key: 'grantor', label: t('Grantor') },
+      { key: 'grantee', label: t('Grantee') },
+      { key: 'unit', label: t('Unit #') },
     ],
     rows: docs.map((d) => ({
       id: str(d.document_id),
@@ -274,12 +277,12 @@ async function deeds(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult>
       grantee: str(d.grantees),
       unit: str(d.unit_num),
     })),
-    empty: 'No recorded documents found.',
+    empty: t('No recorded documents found.'),
     sortable: ['date', 'type'],
-    links: [{ label: 'PhilaDox', href: 'https://www.phila.gov/departments/department-of-records/philadox/' }],
+    links: [{ label: t('PhilaDox'), href: 'https://www.phila.gov/departments/department-of-records/philadox/' }],
   });
   if (easements.length) {
-    sections.push({ kind: 'notice', title: 'Easements', text: `${easements.length} recorded easement${easements.length === 1 ? '' : 's'} nearby, shown on the map with a dotted outline.` });
+    sections.push({ kind: 'notice', title: t('Easements'), text: t('{{count}} recorded easements nearby, shown on the map with a dotted outline.', { count: easements.length }) });
   }
   return { sections, shapes, points: [] };
 }
@@ -304,23 +307,23 @@ async function li(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
     q(`SELECT initialissuedate, licensenum, business_name, licensetype, licensestatus FROM business_licenses
        WHERE opa_account_num = ${acct} ORDER BY initialissuedate DESC LIMIT 100`),
   ]);
-  const history = [{ label: 'See all at L&I Property History', href: L_AND_I_HISTORY }];
+  const history = [{ label: t('See all at L&I Property History'), href: L_AND_I_HISTORY }];
   const buildingSection: Section = {
     kind: 'records',
-    title: `Buildings (${buildings.length})`,
+    title: `${t('Buildings')} (${buildings.length})`,
     columns: [
-      { key: 'id', label: 'Building ID' },
-      { key: 'name', label: 'Name' },
-      { key: 'height', label: 'Height (approx)' },
-      { key: 'footprint', label: 'Footprint (approx)' },
+      { key: 'id', label: t('Building ID') },
+      { key: 'name', label: t('Name') },
+      { key: 'height', label: t('Height (approx)') },
+      { key: 'footprint', label: t('Footprint (approx)') },
     ],
     rows: buildings.map((b) => ({
       id: str(b.properties.bin),
-      name: str(b.properties.building_name) || 'N/A',
+      name: str(b.properties.building_name) || t('N/A'),
       height: num(b.properties.approx_hgt, ' ft') ?? '',
       footprint: num(b.properties.square_ft, ' sq ft') ?? '',
     })),
-    empty: 'No L&I building footprints at this location.',
+    empty: t('No L&I building footprints at this location.'),
   };
   const buildingShapes: Shape[] = buildings
     .filter((b) => b.geometry)
@@ -329,82 +332,82 @@ async function li(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
     buildingSection,
     {
       kind: 'records',
-      title: `Building Certifications (${certs.length})`,
+      title: `${t('Building Certifications')} (${certs.length})`,
       columns: [
-        { key: 'type', label: 'Inspection Type' },
-        { key: 'date', label: 'Date Inspected' },
-        { key: 'result', label: 'Result' },
-        { key: 'exp', label: 'Expiration Date' },
+        { key: 'type', label: t('Inspection Type') },
+        { key: 'date', label: t('Date Inspected') },
+        { key: 'result', label: t('Result') },
+        { key: 'exp', label: t('Expiration Date') },
       ],
       rows: certs.map((r) => ({ type: str(r.buildingcerttype), date: date(r.inspectiondate) ?? '', result: str(r.inspectionresult), exp: date(r.expirationdate) ?? '' })),
-      empty: 'No building certifications found.',
+      empty: t('No building certifications found.'),
       links: history,
     },
     {
       kind: 'records',
-      title: `Permits (${permits.length})`,
+      title: `${t('Permits')} (${permits.length})`,
       columns: [
-        { key: 'date', label: 'Date' },
-        { key: 'id', label: 'ID' },
-        { key: 'desc', label: 'Description' },
-        { key: 'status', label: 'Status' },
+        { key: 'date', label: t('Date') },
+        { key: 'id', label: t('ID') },
+        { key: 'desc', label: t('Description') },
+        { key: 'status', label: t('Status') },
       ],
       rows: permits.map((r) => ({ date: date(r.permitissuedate) ?? '', id: str(r.permitnumber), desc: str(r.permitdescription) || str(r.typeofwork), status: str(r.status) })),
-      empty: 'No permits found.',
+      empty: t('No permits found.'),
       links: history,
     },
     {
       kind: 'records',
-      title: `Inspections (${inspections.length})`,
+      title: `${t('Inspections')} (${inspections.length})`,
       columns: [
-        { key: 'date', label: 'Date' },
-        { key: 'id', label: 'Case' },
-        { key: 'desc', label: 'Description' },
-        { key: 'status', label: 'Status' },
+        { key: 'date', label: t('Date') },
+        { key: 'id', label: t('Case') },
+        { key: 'desc', label: t('Description') },
+        { key: 'status', label: t('Status') },
       ],
       rows: inspections.map((r) => ({ date: date(r.investigationcompleted) ?? '', id: str(r.casenumber), desc: str(r.investigationtype), status: str(r.investigationstatus) })),
-      empty: 'No inspections found.',
+      empty: t('No inspections found.'),
       links: history,
     },
     {
       kind: 'records',
-      title: `Violations (${violations.length})`,
+      title: `${t('Violations')} (${violations.length})`,
       columns: [
-        { key: 'date', label: 'Date' },
-        { key: 'id', label: 'ID' },
-        { key: 'desc', label: 'Description' },
-        { key: 'status', label: 'Status' },
+        { key: 'date', label: t('Date') },
+        { key: 'id', label: t('ID') },
+        { key: 'desc', label: t('Description') },
+        { key: 'status', label: t('Status') },
       ],
       rows: violations.map((r) => ({ date: date(r.violationdate) ?? '', id: str(r.violationnumber), desc: str(r.violationcodetitle), status: str(r.violationstatus) })),
-      empty: 'No violations found.',
+      empty: t('No violations found.'),
       links: history,
     },
     {
       kind: 'records',
-      title: `L&I Appeals (${appeals.length})`,
+      title: `${t('L&I Appeals')} (${appeals.length})`,
       columns: [
-        { key: 'date', label: 'Date' },
-        { key: 'id', label: 'Appeal #' },
-        { key: 'grounds', label: 'Grounds' },
-        { key: 'type', label: 'Type' },
-        { key: 'status', label: 'Status' },
+        { key: 'date', label: t('Date') },
+        { key: 'id', label: t('Appeal #') },
+        { key: 'grounds', label: t('Grounds') },
+        { key: 'type', label: t('Type') },
+        { key: 'status', label: t('Status') },
       ],
       rows: appeals.map((r) => ({ date: date(r.createddate) ?? '', id: str(r.appealnumber), grounds: str(r.appealgrounds), type: str(r.appealtype), status: str(r.appealstatus) })),
-      empty: 'No L&I appeals found.',
+      empty: t('No L&I appeals found.'),
       links: history,
     },
     {
       kind: 'records',
-      title: `Business Licenses (${licenses.length})`,
+      title: `${t('Business Licenses')} (${licenses.length})`,
       columns: [
-        { key: 'date', label: 'Date' },
-        { key: 'id', label: 'License #' },
-        { key: 'name', label: 'Name' },
-        { key: 'type', label: 'Type' },
-        { key: 'status', label: 'Status' },
+        { key: 'date', label: t('Date') },
+        { key: 'id', label: t('License #') },
+        { key: 'name', label: t('Name') },
+        { key: 'type', label: t('Type') },
+        { key: 'status', label: t('Status') },
       ],
       rows: licenses.map((r) => ({ date: date(r.initialissuedate) ?? '', id: str(r.licensenum), name: str(r.business_name), type: str(r.licensetype), status: str(r.licensestatus) })),
-      empty: 'No business licenses found.',
+      empty: t('No business licenses found.'),
       links: history,
     },
   ];
@@ -460,44 +463,44 @@ async function zoning(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult
   const sections: Section[] = [
     {
       kind: 'fields',
-      title: 'Base District',
-      note: 'Source: Department of Planning and Development.',
+      title: t('Base District'),
+      note: t('Source: Department of Planning and Development.'),
       fields: base.length
         ? base.map((b) => ({ label: b.attributes.long_code, value: b.attributes.zoninggroup }))
-        : [{ label: 'Base District', value: 'Not found' }],
+        : [{ label: t('Base District'), value: t('Not found') }],
       links: [
-        { label: 'Zoning code summary [PDF]', href: 'https://www.phila.gov/media/20220909084529/ZONING-QUICK-REFERENCE-GUIDE-ZONING-UPDATE-2022.pdf' },
-        { label: 'Zoning Summary Generator', href: 'https://www.phila.gov/zoning-summary/' },
+        { label: t('Zoning code summary [PDF]'), href: 'https://www.phila.gov/media/20220909084529/ZONING-QUICK-REFERENCE-GUIDE-ZONING-UPDATE-2022.pdf' },
+        { label: t('Zoning Summary Generator'), href: 'https://www.phila.gov/zoning-summary/' },
       ],
     },
     {
       kind: 'records',
-      title: `Pending Bills (${pending.length})`,
+      title: `${t('Pending Bills')} (${pending.length})`,
       columns: [
-        { key: 'zoning', label: 'Current Zoning' },
-        { key: 'bill', label: 'Pending Bill' },
+        { key: 'zoning', label: t('Current Zoning') },
+        { key: 'bill', label: t('Pending Bill') },
       ],
       rows: pending.map((b) => ({ zoning: b.attributes.long_code, bill: b.attributes.pendingbill, _href: b.attributes.pendingbillurl })),
-      empty: 'No pending bills found.',
+      empty: t('No pending bills found.'),
     },
     {
       kind: 'records',
-      title: `Overlays (${overlays.length})`,
+      title: `${t('Overlays')} (${overlays.length})`,
       columns: [
-        { key: 'name', label: 'Name' },
-        { key: 'section', label: 'Code Section' },
+        { key: 'name', label: t('Name') },
+        { key: 'section', label: t('Code Section') },
       ],
       rows: overlays.map((o) => ({ name: o.attributes.overlay_name, section: o.attributes.code_section, _href: o.attributes.code_section_link })),
-      empty: 'No overlays found.',
+      empty: t('No overlays found.'),
     },
     {
       kind: 'records',
-      title: `Zoning Permits (${zPermits.length})`,
+      title: `${t('Zoning Permits')} (${zPermits.length})`,
       columns: [
-        { key: 'date', label: 'Date' },
-        { key: 'id', label: 'Permit #' },
-        { key: 'desc', label: 'Scope of Work' },
-        { key: 'status', label: 'Status' },
+        { key: 'date', label: t('Date') },
+        { key: 'id', label: t('Permit #') },
+        { key: 'desc', label: t('Scope of Work') },
+        { key: 'status', label: t('Status') },
       ],
       rows: zPermits.map((z) => ({
         date: date(z.permitissuedate) ?? '',
@@ -505,34 +508,34 @@ async function zoning(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult
         desc: str(z.approvedscopeofwork) || str(z.typeofwork),
         status: str(z.status),
       })),
-      empty: 'No zoning permits found.',
-      links: [{ label: 'See all permits at L&I Property History', href: L_AND_I_HISTORY }],
+      empty: t('No zoning permits found.'),
+      links: [{ label: t('See all permits at L&I Property History'), href: L_AND_I_HISTORY }],
     },
     {
       kind: 'records',
-      title: `Zoning Permit Documents (${zDocs.length})`,
-      note: 'Scanned zoning archive documents (formerly "Zoning Archive").',
+      title: `${t('Zoning Permit Documents')} (${zDocs.length})`,
+      note: t('Scanned zoning archive documents (formerly "Zoning Archive").'),
       columns: [
-        { key: 'date', label: 'Scan Date' },
-        { key: 'permit', label: 'Permit #' },
-        { key: 'pages', label: '# Pages' },
-        { key: 'id', label: 'Document ID' },
+        { key: 'date', label: t('Scan Date') },
+        { key: 'permit', label: t('Permit #') },
+        { key: 'pages', label: t('# Pages') },
+        { key: 'id', label: t('Document ID') },
       ],
       rows: zDocs
         .map((d) => d.attributes)
         .sort((a, b) => (b.SCAN_DATE ?? '').localeCompare(a.SCAN_DATE ?? ''))
         .map((d) => ({ date: date(d.SCAN_DATE) ?? '', permit: str(d.PERMIT_NUMBER), pages: str(d.NUM_PAGES), id: str(d.DOC_ID) })),
-      empty: 'No zoning permit documents found.',
+      empty: t('No zoning permit documents found.'),
     },
     {
       kind: 'records',
-      title: `Record of Zoning Legislation (${remaps.length})`,
-      note: 'Community-based zoning map changes (remappings) covering this location.',
+      title: `${t('Record of Zoning Legislation')} (${remaps.length})`,
+      note: t('Community-based zoning map changes (remappings) covering this location.'),
       columns: [
-        { key: 'bill', label: 'Bill' },
-        { key: 'name', label: 'Remapping' },
-        { key: 'date', label: 'Date' },
-        { key: 'district', label: 'Planning District' },
+        { key: 'bill', label: t('Bill') },
+        { key: 'name', label: t('Remapping') },
+        { key: 'date', label: t('Date') },
+        { key: 'district', label: t('Planning District') },
       ],
       rows: remaps
         .map((r) => r.attributes)
@@ -544,30 +547,30 @@ async function zoning(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult
           district: str(r.DistName_1),
           ...(r.Bill_URL_1 ? { _href: r.Bill_URL_1 } : {}),
         })),
-      empty: 'No zoning legislation records found.',
+      empty: t('No zoning legislation records found.'),
     },
     {
       kind: 'records',
-      title: `Zoning Appeals (${appeals.length})`,
+      title: `${t('Zoning Appeals')} (${appeals.length})`,
       columns: [
-        { key: 'date', label: 'Processed' },
-        { key: 'id', label: 'ID' },
-        { key: 'desc', label: 'Description' },
-        { key: 'scheduled', label: 'Scheduled' },
-        { key: 'status', label: 'Status' },
+        { key: 'date', label: t('Processed') },
+        { key: 'id', label: t('ID') },
+        { key: 'desc', label: t('Description') },
+        { key: 'scheduled', label: t('Scheduled') },
+        { key: 'status', label: t('Status') },
       ],
       rows: appeals.map((a) => ({ date: date(a.createddate) ?? '', id: str(a.appealnumber), desc: str(a.appealgrounds), scheduled: date(a.scheduleddate) ?? '', status: str(a.decision) || str(a.appealstatus) })),
-      empty: 'No zoning appeals found.',
+      empty: t('No zoning appeals found.'),
     },
     {
       kind: 'records',
-      title: `Registered Community Organizations (${rcos.length})`,
+      title: `${t('Registered Community Organizations')} (${rcos.length})`,
       columns: [
-        { key: 'name', label: 'RCO' },
-        { key: 'meeting', label: 'Meeting Address' },
-        { key: 'contact', label: 'Primary Contact' },
-        { key: 'phone', label: 'Phone' },
-        { key: 'email', label: 'Email' },
+        { key: 'name', label: t('RCO') },
+        { key: 'meeting', label: t('Meeting Address') },
+        { key: 'contact', label: t('Primary Contact') },
+        { key: 'phone', label: t('Phone') },
+        { key: 'email', label: t('Email') },
       ],
       rows: rcos.map((r) => ({
         name: str(r.attributes.organization_name),
@@ -576,8 +579,8 @@ async function zoning(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult
         phone: str(r.attributes.primary_phone),
         email: str(r.attributes.primary_email),
       })),
-      empty: 'No RCOs found.',
-      links: [{ label: 'See a list of all RCOs in the city', href: 'https://www.phila.gov/programs/registered-community-organizations-rcos/' }],
+      empty: t('No RCOs found.'),
+      links: [{ label: t('See a list of all RCOs in the city'), href: 'https://www.phila.gov/programs/registered-community-organizations-rcos/' }],
     },
   ];
   return { sections, shapes, points: [] };
@@ -591,7 +594,12 @@ const ACCESSIBILITY: Record<string, string> = {
   M: 'Building Accessibility Modified',
   N: 'Building Not Accessible',
 };
-const PARKING: Record<string, string> = { N: 'No Parking', G: 'General Parking', L: 'Loading Zone', H: 'Handicap Parking' };
+const PARKING: Record<string, string> = {
+  N: 'No Parking',
+  G: 'General Parking',
+  L: 'Loading Zone',
+  H: 'Handicap Parking',
+};
 
 async function voting(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
   type Official = Record<string, string | number | null>;
@@ -626,55 +634,55 @@ async function voting(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult
   };
   const shapes: Shape[] = divisions
     .filter((d) => d.geometry)
-    .map((d) => ({ geometry: d.geometry!, kind: 'division', label: ward ? `Ward ${ward}, Division ${division}` : undefined }));
+    .map((d) => ({ geometry: d.geometry!, kind: 'division', label: ward ? t('Ward {{ward}}, Division {{division}}', { ward, division }) : undefined }));
   const points: MapPoint[] =
     place && place.lat != null
-      ? [{ lat: Number(place.lat), lon: Number(place.lon), label: `Polling place: ${str(place.placename)}`, color: MAP_COLORS.polling }]
+      ? [{ lat: Number(place.lat), lon: Number(place.lon), label: t('Polling place: {{name}}', { name: str(place.placename) }), color: MAP_COLORS.polling }]
       : [];
   const sections: Section[] = [
     {
       kind: 'fields',
-      title: 'Next Election',
-      note: 'Regular Pennsylvania election calendar. Check vote.phila.gov for special elections and ballots.',
+      title: t('Next Election'),
+      note: t('Regular Pennsylvania election calendar. Check vote.phila.gov for special elections and ballots.'),
       fields: [
-        { label: election.name, value: formatElectionDate(election.date) },
-        { label: 'Registration deadline', value: '15 days before the election' },
+        { label: election.name === 'Primary Election' ? t('Primary Election') : t('General Election'), value: formatElectionDate(election.date, currentLocale()) },
+        { label: t('Registration deadline'), value: t('15 days before the election') },
       ],
     },
     {
       kind: 'fields',
-      title: 'Polling Place',
-      note: 'Polling places are open on election day from 7 a.m. to 8 p.m.',
+      title: t('Polling Place'),
+      note: t('Polling places are open on election day from 7 a.m. to 8 p.m.'),
       fields: [
-        { label: 'Location', value: ward ? `Ward ${ward}, Division ${division}` : null },
-        { label: 'Polling Place', value: place ? `${str(place.placename)}\n${str(place.street_address)} ${str(place.zip_code)}` : 'Not found' },
-        { label: 'Accessibility', value: place ? (ACCESSIBILITY[str(place.accessibility_code)] ?? str(place.accessibility_code)) : null },
-        { label: 'Parking', value: place ? (PARKING[str(place.parking_code)] ?? str(place.parking_code)) : null },
+        { label: t('Location'), value: ward ? t('Ward {{ward}}, Division {{division}}', { ward, division }) : null },
+        { label: t('Polling Place'), value: place ? `${str(place.placename)}\n${str(place.street_address)} ${str(place.zip_code)}` : t('Not found') },
+        { label: t('Accessibility'), value: place ? (ACCESSIBILITY[str(place.accessibility_code)] ? t(ACCESSIBILITY[str(place.accessibility_code)]) : str(place.accessibility_code)) : null },
+        { label: t('Parking'), value: place ? (PARKING[str(place.parking_code)] ? t(PARKING[str(place.parking_code)]) : str(place.parking_code)) : null },
       ],
       links: [
-        { label: 'Upcoming elections, registration & sample ballots (vote.phila.gov)', href: 'https://vote.phila.gov/' },
-        { label: 'Voting options if you cannot vote in person', href: 'https://vote.phila.gov/voting/vote-by-mail/' },
+        { label: t('Upcoming elections, registration & sample ballots (vote.phila.gov)'), href: 'https://vote.phila.gov/' },
+        { label: t('Voting options if you cannot vote in person'), href: 'https://vote.phila.gov/voting/vote-by-mail/' },
       ],
     },
     {
       kind: 'fields',
-      title: 'Elected Representatives',
-      note: 'Source: City Commissioners (elected officials list).',
+      title: t('Elected Representatives'),
+      note: t('Source: City Commissioners (elected officials list).'),
       fields: [
         {
-          label: 'District Council Member',
+          label: t('District Council Member'),
           value: member
-            ? `${[str(member.first_name), str(member.last_name), str(member.suffix)].filter(Boolean).join(' ')} – District ${councilDistrict}`
+            ? `${[str(member.first_name), str(member.last_name), str(member.suffix)].filter(Boolean).join(' ')} – ${t('District {{n}}', { n: councilDistrict })}`
             : councilDistrict
-              ? `District ${councilDistrict}`
+              ? t('District {{n}}', { n: councilDistrict })
               : null,
         },
-        { label: 'Office', value: member ? [str(member.main_contact_address_1), str(member.main_contact_address_2)].filter(Boolean).join(', ') : null },
-        { label: 'Phone', value: member ? phone(member.main_contact_phone_1) : null, href: member && str(member.main_contact_phone_1) ? `tel:${str(member.main_contact_phone_1).replace(/\D/g, '')}` : undefined },
-        { label: 'Email', value: member ? str(member.email) || null : null, href: member && str(member.email) ? `mailto:${str(member.email)}` : undefined },
-        { label: 'Current Term', value: member && member.next_election ? `Through ${Number(member.next_election)} election` : null },
+        { label: t('Office'), value: member ? [str(member.main_contact_address_1), str(member.main_contact_address_2)].filter(Boolean).join(', ') : null },
+        { label: t('Phone'), value: member ? phone(member.main_contact_phone_1) : null, href: member && str(member.main_contact_phone_1) ? `tel:${str(member.main_contact_phone_1).replace(/\D/g, '')}` : undefined },
+        { label: t('Email'), value: member ? str(member.email) || null : null, href: member && str(member.email) ? `mailto:${str(member.email)}` : undefined },
+        { label: t('Current Term'), value: member && member.next_election ? t('Through the {{year}} election', { year: Number(member.next_election) }) : null },
       ],
-      links: [{ label: 'See all citywide, state, and federal representatives', href: 'https://phlcouncil.com/council-members/' }],
+      links: [{ label: t('See all citywide, state, and federal representatives'), href: 'https://phlcouncil.com/council-members/' }],
     },
   ];
   return { sections, shapes, points };
@@ -717,21 +725,21 @@ async function cityServices(p: PropertyRef, signal?: AbortSignal): Promise<Secti
     xs.map((x, i) => ({ lat: x.geometry!.y, lon: x.geometry!.x, label: label(i), color }));
   const levels = c0
     ? [
-        { level: 'Elementary', id: c0.es_id, name: c0.es_name, grades: c0.es_grade },
-        { level: 'Middle', id: c0.ms_id, name: c0.ms_name, grades: c0.ms_grade },
-        { level: 'High', id: c0.hs_id, name: c0.hs_name, grades: c0.hs_grade },
+        { level: t('Elementary'), id: c0.es_id, name: c0.es_name, grades: c0.es_grade },
+        { level: t('Middle'), id: c0.ms_id, name: c0.ms_name, grades: c0.ms_grade },
+        { level: t('High'), id: c0.hs_id, name: c0.hs_name, grades: c0.hs_grade },
       ]
     : [];
   const assignedSection: Section = {
     kind: 'records',
-    title: 'Designated Neighborhood Schools',
-    note: 'School District of Philadelphia catchment schools for this address.',
+    title: t('Designated Neighborhood Schools'),
+    note: t('School District of Philadelphia catchment schools for this address.'),
     columns: [
-      { key: 'level', label: 'Level' },
-      { key: 'name', label: 'School' },
-      { key: 'address', label: 'Address' },
-      { key: 'phone', label: 'Phone' },
-      { key: 'grades', label: 'Grades' },
+      { key: 'level', label: t('Level') },
+      { key: 'name', label: t('School') },
+      { key: 'address', label: t('Address') },
+      { key: 'phone', label: t('Phone') },
+      { key: 'grades', label: t('Grades') },
     ],
     rows: levels.map((l) => {
       const info = byId.get(String(l.id));
@@ -743,20 +751,20 @@ async function cityServices(p: PropertyRef, signal?: AbortSignal): Promise<Secti
         grades: str(l.grades),
       };
     }),
-    empty: 'No catchment schools found for this location.',
+    empty: t('No catchment schools found for this location.'),
     links: [{ label: "School District of Philadelphia: find your school", href: 'https://www.philasd.org/schoolfinder/' }],
   };
   return [
     assignedSection,
     {
       kind: 'records',
-      title: `Nearby Schools (${s.length})`,
+      title: `${t('Nearby Schools')} (${s.length})`,
       columns: [
-        { key: 'name', label: 'School' },
-        { key: 'address', label: 'Address' },
-        { key: 'grades', label: 'Grades' },
-        { key: 'type', label: 'Type' },
-        { key: 'distance', label: 'Distance' },
+        { key: 'name', label: t('School') },
+        { key: 'address', label: t('Address') },
+        { key: 'grades', label: t('Grades') },
+        { key: 'type', label: t('Type') },
+        { key: 'distance', label: t('Distance') },
       ],
       rows: s.map((x) => ({
         name: str(x.attributes.school_name_label),
@@ -765,52 +773,52 @@ async function cityServices(p: PropertyRef, signal?: AbortSignal): Promise<Secti
         type: str(x.attributes.type_specific),
         distance: miles(x.d),
       })),
-      empty: 'No schools found nearby.',
+      empty: t('No schools found nearby.'),
       points: pts(s, (i) => str(s[i].attributes.school_name_label), MAP_COLORS.school),
       links: [{ label: "School District of Philadelphia: find your school", href: 'https://www.philasd.org/schoolfinder/' }],
     },
     {
       kind: 'records',
-      title: 'Police Stations',
+      title: t('Police Stations'),
       columns: [
-        { key: 'name', label: 'District' },
-        { key: 'address', label: 'Location' },
-        { key: 'phone', label: 'Phone' },
-        { key: 'distance', label: 'Distance' },
+        { key: 'name', label: t('District') },
+        { key: 'address', label: t('Location') },
+        { key: 'phone', label: t('Phone') },
+        { key: 'distance', label: t('Distance') },
       ],
       rows: pol.map((x) => ({
-        name: `District ${x.attributes.dist_num}`,
+        name: t('District {{n}}', { n: x.attributes.dist_num }),
         address: str(x.attributes.location),
         phone: str(x.attributes.phone__) ? `(215) ${str(x.attributes.phone__)}` : '',
         distance: miles(x.d),
       })),
-      empty: 'No police stations found nearby.',
-      points: pts(pol, (i) => `Police District ${pol[i].attributes.dist_num}`, MAP_COLORS.police),
+      empty: t('No police stations found nearby.'),
+      points: pts(pol, (i) => t('Police District {{n}}', { n: pol[i].attributes.dist_num }), MAP_COLORS.police),
     },
     {
       kind: 'records',
-      title: 'Fire Stations',
+      title: t('Fire Stations'),
       columns: [
-        { key: 'name', label: 'Station' },
-        { key: 'address', label: 'Location' },
-        { key: 'distance', label: 'Distance' },
+        { key: 'name', label: t('Station') },
+        { key: 'address', label: t('Location') },
+        { key: 'distance', label: t('Distance') },
       ],
       rows: fi.map((x) => ({
-        name: [x.attributes.ENG ? `Engine ${x.attributes.ENG}` : '', x.attributes.LAD ? `Ladder ${x.attributes.LAD}` : ''].filter(Boolean).join(', '),
+        name: [x.attributes.ENG ? t('Engine {{n}}', { n: x.attributes.ENG }) : '', x.attributes.LAD ? t('Ladder {{n}}', { n: x.attributes.LAD }) : ''].filter(Boolean).join(', '),
         address: str(x.attributes.LOCATION),
         distance: miles(x.d),
       })),
-      empty: 'No fire stations found nearby.',
-      points: pts(fi, (i) => `Engine ${fi[i].attributes.ENG}`, MAP_COLORS.fire),
+      empty: t('No fire stations found nearby.'),
+      points: pts(fi, (i) => t('Engine {{n}}', { n: fi[i].attributes.ENG }), MAP_COLORS.fire),
     },
     {
       kind: 'records',
-      title: 'Parks & Recreation',
+      title: t('Parks & Recreation'),
       columns: [
-        { key: 'name', label: 'Name' },
-        { key: 'address', label: 'Address' },
-        { key: 'type', label: 'Type' },
-        { key: 'distance', label: 'Distance' },
+        { key: 'name', label: t('Name') },
+        { key: 'address', label: t('Address') },
+        { key: 'type', label: t('Type') },
+        { key: 'distance', label: t('Distance') },
       ],
       rows: pk.map((x) => ({
         name: str(x.attributes.official_name),
@@ -818,7 +826,7 @@ async function cityServices(p: PropertyRef, signal?: AbortSignal): Promise<Secti
         type: str(x.attributes.property_classification),
         distance: miles(x.d),
       })),
-      empty: 'No parks found nearby.',
+      empty: t('No parks found nearby.'),
       points: pts(pk, (i) => str(pk[i].attributes.official_name), MAP_COLORS.park),
     },
   ];
@@ -842,33 +850,33 @@ async function nearbyActivity(p: PropertyRef, opts: TopicOptions, signal?: Abort
   switch (activity) {
     case '311':
       rows = await cartoQuery<R>(`SELECT requested_datetime, address, service_name, status, ${dist} FROM public_cases_fc WHERE ${near('requested_datetime')} ORDER BY dist LIMIT 200`, signal);
-      columns = [{ key: 'date', label: 'Date' }, { key: 'location', label: 'Location' }, { key: 'type', label: 'Type' }, { key: 'status', label: 'Status' }, { key: 'distance', label: 'Distance' }];
+      columns = [{ key: 'date', label: t('Date') }, { key: 'location', label: t('Location') }, { key: 'type', label: t('Type') }, { key: 'status', label: t('Status') }, { key: 'distance', label: t('Distance') }];
       map = (r) => ({ date: date(r.requested_datetime) ?? '', location: str(r.address), type: str(r.service_name), status: str(r.status) });
-      links = [{ label: 'See citywide 311 requests or submit a request at Philly311', href: 'https://www.phila.gov/311/' }];
+      links = [{ label: t('See citywide 311 requests or submit a request at Philly311'), href: 'https://www.phila.gov/311/' }];
       break;
     case 'crime':
       rows = await cartoQuery<R>(`SELECT dispatch_date_time, location_block, text_general_code, ${dist} FROM incidents_part1_part2 WHERE ${near('dispatch_date_time')} ORDER BY dist LIMIT 200`, signal);
-      columns = [{ key: 'date', label: 'Date' }, { key: 'location', label: 'Location' }, { key: 'type', label: 'Description' }, { key: 'distance', label: 'Distance' }];
+      columns = [{ key: 'date', label: t('Date') }, { key: 'location', label: t('Location') }, { key: 'type', label: t('Description') }, { key: 'distance', label: t('Distance') }];
       map = (r) => ({ date: date(r.dispatch_date_time) ?? '', location: str(r.location_block), type: str(r.text_general_code) });
       break;
     case 'zoning-appeals':
       rows = await cartoQuery<R>(`SELECT createddate, address, appealgrounds, appealstatus, ${dist} FROM appeals WHERE applicationtype IN ('RB_ZBA', 'Zoning Board of Adjustment') AND ${near('createddate')} ORDER BY dist LIMIT 200`, signal);
-      columns = [{ key: 'date', label: 'Date' }, { key: 'location', label: 'Location' }, { key: 'type', label: 'Description' }, { key: 'distance', label: 'Distance' }];
+      columns = [{ key: 'date', label: t('Date') }, { key: 'location', label: t('Location') }, { key: 'type', label: t('Description') }, { key: 'distance', label: t('Distance') }];
       map = (r) => ({ date: date(r.createddate) ?? '', location: str(r.address), type: str(r.appealgrounds) });
       break;
     case 'permits':
       rows = await cartoQuery<R>(`SELECT permitissuedate, address, permitdescription, typeofwork, ${dist} FROM permits WHERE ${near('permitissuedate')} ORDER BY dist LIMIT 200`, signal);
-      columns = [{ key: 'date', label: 'Date' }, { key: 'location', label: 'Location' }, { key: 'type', label: 'Description' }, { key: 'distance', label: 'Distance' }];
+      columns = [{ key: 'date', label: t('Date') }, { key: 'location', label: t('Location') }, { key: 'type', label: t('Description') }, { key: 'distance', label: t('Distance') }];
       map = (r) => ({ date: date(r.permitissuedate) ?? '', location: str(r.address), type: str(r.permitdescription) || str(r.typeofwork) });
       break;
     case 'demolitions':
       rows = await cartoQuery<R>(`SELECT start_date, address, typeofworkdescription, status, ${dist} FROM demolitions WHERE ${near('start_date')} ORDER BY dist LIMIT 200`, signal);
-      columns = [{ key: 'date', label: 'Date' }, { key: 'location', label: 'Location' }, { key: 'type', label: 'Description' }, { key: 'distance', label: 'Distance' }];
+      columns = [{ key: 'date', label: t('Date') }, { key: 'location', label: t('Location') }, { key: 'type', label: t('Description') }, { key: 'distance', label: t('Distance') }];
       map = (r) => ({ date: date(r.start_date) ?? '', location: str(r.address), type: str(r.typeofworkdescription) || str(r.status) });
       break;
     case 'unsafe':
       rows = await cartoQuery<R>(`SELECT casecreateddate, address, violationcodetitle, ${dist} FROM unsafe WHERE ${near('casecreateddate')} ORDER BY dist LIMIT 200`, signal);
-      columns = [{ key: 'date', label: 'Date' }, { key: 'location', label: 'Location' }, { key: 'type', label: 'Description' }, { key: 'distance', label: 'Distance' }];
+      columns = [{ key: 'date', label: t('Date') }, { key: 'location', label: t('Location') }, { key: 'type', label: t('Description') }, { key: 'distance', label: t('Distance') }];
       map = (r) => ({ date: date(r.casecreateddate) ?? '', location: str(r.address), type: str(r.violationcodetitle) });
       break;
     case 'vacant': {
@@ -885,7 +893,7 @@ async function nearbyActivity(p: PropertyRef, opts: TopicOptions, signal?: Abort
           dist: distanceMeters(p.lat, p.lon, f.geometry!.y, f.geometry!.x),
         }) as unknown as R)
         .sort((a, b) => a.dist - b.dist);
-      columns = [{ key: 'location', label: 'Address' }, { key: 'type', label: 'Vacancy Type' }, { key: 'desc', label: 'Description' }, { key: 'distance', label: 'Distance' }];
+      columns = [{ key: 'location', label: t('Address') }, { key: 'type', label: t('Vacancy Type') }, { key: 'desc', label: t('Description') }, { key: 'distance', label: t('Distance') }];
       map = (r) => ({ location: str(r.address), type: str(r.vacant_flag), desc: str(r.bldg_desc) });
       break;
     }
@@ -894,11 +902,16 @@ async function nearbyActivity(p: PropertyRef, opts: TopicOptions, signal?: Abort
   return [
     {
       kind: 'records',
-      title: `${ACTIVITY_LABELS[activity]} (${rows.length})`,
-      note: activity === 'vacant' ? `Within ${feet(radius)}.` : `Within ${feet(radius)}, last ${days === 365 ? 'year' : `${days} days`}.`,
+      title: `${t(ACTIVITY_LABELS[activity])} (${rows.length})`,
+      note:
+        activity === 'vacant'
+          ? t('Within {{distance}}.', { distance: feet(radius) })
+          : days === 365
+            ? t('Within {{distance}}, last year.', { distance: feet(radius) })
+            : t('Within {{distance}}, last {{days}} days.', { distance: feet(radius), days }),
       columns,
       rows: rows.map((r) => ({ ...map(r), distance: feet(Number(r.dist)), _lat: String(r.lat), _lon: String(r.lon) })),
-      empty: 'Nothing found nearby for this period.',
+      empty: t('Nothing found nearby for this period.'),
       sortable: activity === 'vacant' ? ['distance', 'location'] : ['distance', 'date'],
       points: rows.filter((r) => r.lat != null).map((r) => ({ lat: Number(r.lat), lon: Number(r.lon), label: map(r).type || map(r).location || '' })),
       links,

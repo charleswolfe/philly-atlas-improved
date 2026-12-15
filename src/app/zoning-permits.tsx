@@ -3,6 +3,9 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
+
+import { currentLocale } from '@/i18n';
 
 import { recentZoningPermits } from '@/api/permits';
 import { useWidthClass } from '@/layout/breakpoints';
@@ -16,10 +19,11 @@ const RANGES = [
   { key: '90', label: 'Last 90 days' },
 ] as const;
 
-const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-US', { timeZone: 'America/New_York' }) : '');
+const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString(currentLocale(), { timeZone: 'America/New_York' }) : '');
 
 /** Citywide feed of newly issued zoning permits. */
 export default function ZoningPermits() {
+  const { t } = useTranslation();
   const theme = useTheme();
   const c = theme.colors;
   const width = useWidthClass();
@@ -38,20 +42,20 @@ export default function ZoningPermits() {
       contentContainerStyle={{ padding: 12, gap: 8, paddingBottom: insets.bottom + 12 }}
       ListHeaderComponent={
         <View style={{ gap: 8, paddingBottom: 4 }}>
-          <Choices options={[...RANGES]} value={days} onChange={setDays} />
+          <Choices options={RANGES.map((r) => ({ ...r, label: t(r.label) }))} value={days} onChange={setDays} />
           <T variant="page">
-            {q.isSuccess ? `${permits.length} zoning permits issued` : ' '} · Source: L&I. Tap a permit for details.
+            {q.isSuccess ? t('{{count}} zoning permits issued', { count: permits.length }) : ' '} · {t('Source: L&I. Tap a permit for details.')}
           </T>
           {q.isLoading ? <ActivityIndicator color={c.primary} /> : null}
-          {q.isError ? <T style={{ color: c.danger }}>Couldn&apos;t load permits. Check your connection.</T> : null}
+          {q.isError ? <T style={{ color: c.danger }}>{t("Couldn't load permits. Check your connection.")}</T> : null}
         </View>
       }
       renderItem={({ item: p }) => (
         <Pressable
           onPress={() => router.push({ pathname: '/permit/[id]', params: { id: p.permitnumber } })}
           accessibilityRole="button"
-          accessibilityLabel={`${p.address ?? 'Address not listed'}. ${fmt(p.permitissuedate)}. ${p.approvedscopeofwork || p.typeofwork || ''}. ${p.status ?? ''}`}
-          accessibilityHint="Opens permit details">
+          accessibilityLabel={`${p.address ?? t('Address not listed')}. ${fmt(p.permitissuedate)}. ${p.approvedscopeofwork || p.typeofwork || ''}. ${p.status ?? ''}`}
+          accessibilityHint={t('Opens permit details')}>
           <Panel>
             <T style={{ fontWeight: '700' }}>{p.address ?? 'Address not listed'}</T>
             <T variant="caption">
@@ -66,11 +70,11 @@ export default function ZoningPermits() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      <Stack.Screen options={{ title: 'Recent Zoning Permits' }} />
+      <Stack.Screen options={{ title: t('Recent Zoning Permits') }} />
       {width === 'compact' ? (
         <>
           <View style={{ height: '32%' }}>
-            <AtlasMap points={points} summary={`Map of ${points.length} recent zoning permits. The same permits are listed below.`} />
+            <AtlasMap points={points} summary={t('Map of {{count}} recent zoning permits. The same permits are listed below.', { count: points.length })} />
           </View>
           {list}
         </>
@@ -78,7 +82,7 @@ export default function ZoningPermits() {
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <View style={{ width: width === 'expanded' ? 520 : 400 }}>{list}</View>
           <View style={{ flex: 1 }}>
-            <AtlasMap points={points} summary={`Map of ${points.length} recent zoning permits. The same permits are listed beside it.`} />
+            <AtlasMap points={points} summary={t('Map of {{count}} recent zoning permits. The same permits are listed beside it.', { count: points.length })} />
           </View>
         </View>
       )}
