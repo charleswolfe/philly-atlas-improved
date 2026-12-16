@@ -11,15 +11,7 @@ jobs:
   city-data:
     runs-on: ubuntu-latest
     steps:
-      # actions/checkout can't fetch SHA-256 repositories; plain git detects the format.
-      - name: Check out
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
-          git -c http.extraheader="$AUTH" clone --no-checkout "https://github.com/$GITHUB_REPOSITORY.git" .
-          git -c http.extraheader="$AUTH" fetch --no-tags origin "$GITHUB_REF"
-          git checkout --detach "$GITHUB_SHA"
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -31,15 +23,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
-      # actions/checkout can't fetch SHA-256 repositories; plain git detects the format.
-      - name: Check out
-        env:
-          TOKEN: ${{ github.token }}
-        run: |
-          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')"
-          git -c http.extraheader="$AUTH" clone --no-checkout "https://github.com/$GITHUB_REPOSITORY.git" .
-          git -c http.extraheader="$AUTH" fetch --no-tags origin "$GITHUB_REF"
-          git checkout --detach "$GITHUB_SHA"
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
