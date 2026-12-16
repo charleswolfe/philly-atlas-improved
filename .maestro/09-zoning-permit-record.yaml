@@ -1,0 +1,20 @@
+# A property's zoning permit opens its record in the app, with a link to L&I Property History.
+appId: com.dataspheresolutions.phillyatlas
+name: Zoning permit record
+---
+- launchApp:
+    clearState: true
+- runFlow: { file: subflows/open-link.yaml, env: { LINK: "phillyatlas://782273400/zoning" } }
+- extendedWaitUntil:
+    visible: { id: topic-loaded-zoning }
+    timeout: 45000
+- scrollUntilVisible:
+    element: ".*969053.*"
+    direction: DOWN
+- tapOn: ".*969053.*"
+- extendedWaitUntil:
+    visible: { id: permit-loaded }
+    timeout: 30000
+- scrollUntilVisible:
+    element: ".*L&I Property History.*"
+    direction: DOWN

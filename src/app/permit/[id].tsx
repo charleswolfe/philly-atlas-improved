@@ -5,12 +5,17 @@ import { useTranslation } from 'react-i18next';
 
 import { currentLocale } from '@/i18n';
 
-import { getPermit } from '@/api/permits';
+import { getPermit, type ZoningPermit } from '@/api/permits';
+import { liDetailUrl } from '@/api/topics';
 import { AtlasMap } from '@/map/AtlasMap';
 import { Button, FieldRow, LinkText, Panel, T } from '@/theme/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
 
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString(currentLocale(), { timeZone: 'America/New_York' }) : null);
+const clean = (v: string | null | undefined) => (v ?? '').trim() || null;
+/** Type of work and the use categories it covers, one per line (as on L&I Property History). */
+const workLines = (p: ZoningPermit) =>
+  [clean(p.typeofwork), ...(p.usecategories ?? '').split(/[|;\n]/).map(clean)].filter(Boolean).join('\n') || null;
 
 /** One permit, with a way into the full Atlas view of its property. */
 export default function PermitScreen() {
@@ -43,17 +48,35 @@ export default function PermitScreen() {
         {p ? (
           <>
             <Panel testID="permit-loaded" title={t('Zoning Permit {{id}}', { id: p.permitnumber })}>
-              <FieldRow label={t('Address')} value={p.address} />
-              <FieldRow label={t('Issued')} value={fmt(p.permitissuedate)} />
+              <FieldRow label={t('Address')} value={[clean(p.address), clean(p.unit_num) && t('Unit {{unit}}', { unit: clean(p.unit_num) })].filter(Boolean).join(' ') || null} />
+              <FieldRow label={t('OPA Account #')} value={p.opa_account_num} />
+              <FieldRow label={t('Permit #')} value={p.permitnumber} />
+              <FieldRow label={t('Permit Type')} value={p.permitdescription} />
+              <FieldRow label={t('Type of Work')} value={workLines(p)} />
+              <FieldRow label={t('Scope of Work')} value={p.approvedscopeofwork} />
               <FieldRow label={t('Status')} value={p.status} />
-              <FieldRow label={t('Scope of Work')} value={p.approvedscopeofwork || p.typeofwork} />
-              <FieldRow label={t('Type')} value={p.permitdescription} />
-              <FieldRow label={t('Commercial / Residential')} value={p.commercialorresidential} />
-              <FieldRow label={t('Units')} value={p.numberofunits} />
+              <FieldRow label={t('Issued')} value={fmt(p.permitissuedate)} />
+              {/* Shown only when the permit has them. */}
+              {fmt(p.permitcompleteddate) ? <FieldRow label={t('Completed')} value={fmt(p.permitcompleteddate)} /> : null}
+              {fmt(p.denialdate) ? <FieldRow label={t('Denied')} value={fmt(p.denialdate)} href={clean(p.denialdocumentlink) ?? undefined} /> : null}
+              {clean(p.commercialorresidential) ? <FieldRow label={t('Commercial / Residential')} value={p.commercialorresidential} /> : null}
+              {clean(p.occupancytype) ? <FieldRow label={t('Occupancy Type')} value={p.occupancytype} /> : null}
+              {clean(p.typeofstructure) ? <FieldRow label={t('Structure Type')} value={p.typeofstructure} /> : null}
+              {clean(p.numberofunits) ? <FieldRow label={t('Units')} value={p.numberofunits} /> : null}
+              {clean(p.numberofstories) ? <FieldRow label={t('Stories')} value={p.numberofstories} /> : null}
+              {clean(p.certificateofoccupancyrequired) || clean(p.certificateofoccupancydate) ? (
+                <FieldRow
+                  label={t('Certificate of Occupancy')}
+                  value={fmt(p.certificateofoccupancydate) ?? p.certificateofoccupancyrequired}
+                  href={clean(p.certificateofoccupancylink) ?? undefined}
+                />
+              ) : null}
+              {clean(p.council_district) ? <FieldRow label={t('Council District')} value={p.council_district} /> : null}
               <FieldRow label={t('Applicant Type')} value={p.applicanttype} />
               <FieldRow label={t('Contractor')} value={p.contractorname} />
-              <FieldRow label={t('OPA Account #')} value={p.opa_account_num} />
-              <LinkText href="https://li.phila.gov/property-history">{t('Look up on L&I Property History')}</LinkText>
+              <LinkText href={liDetailUrl('permit', clean(p.address) ?? '', p.permitnumber) || 'https://li.phila.gov/property-history'}>
+                {t('View on L&I Property History')}
+              </LinkText>
             </Panel>
             {p.opa_account_num || p.address ? (
               <View style={{ alignItems: 'flex-start' }}>

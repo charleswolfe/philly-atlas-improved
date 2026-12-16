@@ -90,18 +90,21 @@ export function SectionView({ section, onHighlight, highlighted }: Props) {
 
   const press = (r: Row) => {
     if (r._href) openExternal(r._href, section.title.replace(/\s*\(\d+\)$/, ''), 'table_row');
+    else if (r._permit) router.push({ pathname: '/permit/[id]', params: { id: r._permit } });
     else if (r._account) router.push({ pathname: '/[address]/[topic]', params: { address: r._account, topic: 'property' } });
     else if (r._lat && r._lon && onHighlight) {
       onHighlight({ lat: Number(r._lat), lon: Number(r._lon), label: r[columns[0].key] ?? '' });
     }
   };
-  const tappable = (r: Row) => !!(r._href || r._account || (r._lat && r._lon && onHighlight));
+  const tappable = (r: Row) => !!(r._href || r._account || r._permit || (r._lat && r._lon && onHighlight));
+  const linked = (r: Row) => !!(r._href || r._account || r._permit);
   const spoken = (r: Row) =>
     columns
       .map((col, ci) => (r[col.key] ? (ci === 0 ? r[col.key] : `${col.label}: ${r[col.key]}`) : null))
       .filter(Boolean)
       .join('. ');
-  const hint = (r: Row) => (r._href ? t('Opens a web page') : r._account ? t('Opens this property') : t('Shows it on the map'));
+  const hint = (r: Row) =>
+    r._href ? t('Opens a web page') : r._account ? t('Opens this property') : r._permit ? t('Opens permit details') : t('Shows it on the map');
 
   return (
     <Panel title={section.title}>
@@ -146,7 +149,7 @@ export function SectionView({ section, onHighlight, highlighted }: Props) {
                 },
               ]}>
               {columns.map((col, ci) => (
-                <T key={col.key} style={[styles.td, ci === 0 && (r._href || r._account) ? { color: c.link } : null]}>
+                <T key={col.key} style={[styles.td, ci === 0 && linked(r) ? { color: c.link } : null]}>
                   {r[col.key] || '—'}
                 </T>
               ))}
@@ -178,7 +181,7 @@ export function SectionView({ section, onHighlight, highlighted }: Props) {
                   backgroundColor: theme.style === 'win95' ? c.surfaceAlt : 'transparent',
                   gap: 2,
                 }}>
-                <T style={{ fontWeight: '700', color: r._href || r._account ? c.link : c.text }}>{r[first.key] || '—'}</T>
+                <T style={{ fontWeight: '700', color: linked(r) ? c.link : c.text }}>{r[first.key] || '—'}</T>
                 {rest.map((col) =>
                   r[col.key] ? (
                     <T key={col.key} variant="caption">

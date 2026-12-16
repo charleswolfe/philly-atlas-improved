@@ -54,8 +54,8 @@ export type Section =
       kind: 'records';
       title: string;
       columns: { key: string; label: string }[];
-      /** _href opens a link; _account opens that property; _lat/_lon highlight the row on the map. */
-      rows: (Record<string, string> & { _href?: string; _account?: string; _lat?: string; _lon?: string })[];
+      /** _href opens a link; _account opens that property; _permit opens the permit screen; _lat/_lon highlight the row on the map. */
+      rows: (Record<string, string> & { _href?: string; _account?: string; _permit?: string; _lat?: string; _lon?: string })[];
       empty: string;
       note?: string;
       links?: SectionLink[];
@@ -643,6 +643,7 @@ async function zoning(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult
         id: str(z.permitnumber),
         desc: str(z.approvedscopeofwork) || str(z.typeofwork),
         status: str(z.status),
+        ...(str(z.permitnumber) ? { _permit: str(z.permitnumber) } : {}),
       })),
       empty: t('No zoning permits found.'),
       links: [{ label: t('See all permits at L&I Property History'), href: L_AND_I_HISTORY }],

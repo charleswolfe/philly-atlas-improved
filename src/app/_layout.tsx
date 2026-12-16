@@ -47,7 +47,7 @@ function ThemedStack() {
         <Stack.Screen name="[address]/[topic]" options={{ headerShown: false }} />
         <Stack.Screen name="property-activity" options={{ title: t('Recent Property Activity') }} />
         <Stack.Screen name="zoning-permits" options={{ title: t('Recent Zoning Permits') }} />
-        <Stack.Screen name="permit/[id]" options={{ title: t('Permit') }} />
+        <Stack.Screen name="permit/[id]" options={{ title: t('Permit'), headerBackTitle: t('Back') }} />
         <Stack.Screen name="settings" options={{ title: t('Settings') }} />
         <Stack.Screen name="about" options={{ title: t('About') }} />
         <Stack.Screen name="privacy" options={{ title: t('Privacy Policy') }} />
