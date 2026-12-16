@@ -219,6 +219,37 @@ async function salesHistory(p: PropertyRef, signal?: AbortSignal): Promise<Secti
   };
 }
 
+/** OPA's market value and taxable/exempt split for each tax year, newest first (as on property.phila.gov). */
+async function valuationHistory(p: PropertyRef, signal?: AbortSignal): Promise<Section> {
+  const rows = await cartoQuery<Record<string, string | number | null>>(
+    `SELECT DISTINCT year, market_value, taxable_land, taxable_building, exempt_land, exempt_building
+     FROM assessments WHERE parcel_number = ${sqlString(p.account)} ORDER BY year DESC LIMIT 50`,
+    signal,
+  );
+  return {
+    kind: 'records',
+    title: `${t('Valuation History')} (${rows.length})`,
+    note: t('Source: Office of Property Assessment (OPA). Values are for the tax year shown.'),
+    columns: [
+      { key: 'year', label: t('Year') },
+      { key: 'market', label: t('Market Value') },
+      { key: 'taxableLand', label: t('Taxable Land') },
+      { key: 'taxableBuilding', label: t('Taxable Improvement') },
+      { key: 'exemptLand', label: t('Exempt Land') },
+      { key: 'exemptBuilding', label: t('Exempt Improvement') },
+    ],
+    rows: rows.map((r) => ({
+      year: str(r.year),
+      market: money(r.market_value) ?? '',
+      taxableLand: money(r.taxable_land) ?? '',
+      taxableBuilding: money(r.taxable_building) ?? '',
+      exemptLand: money(r.exempt_land) ?? '',
+      exemptBuilding: money(r.exempt_building) ?? '',
+    })),
+    empty: t('No valuation history found.'),
+  };
+}
+
 type Fmr = { efficiency: number | null; oneBedroom: number | null; twoBedroom: number | null; threeBedroom: number | null; fourBedroom: number | null };
 
 /** HUD Small Area Fair Market Rents for the property's ZIP (bundled data; no key at runtime). */
@@ -1018,9 +1049,14 @@ const fromSections = (sections: Section[]): TopicResult => ({
 export async function fetchTopic(topic: Topic, p: PropertyRef, opts: TopicOptions = {}, signal?: AbortSignal): Promise<TopicResult> {
   switch (topic) {
     case 'property': {
-      const [sections, sales, shapes] = await Promise.all([property(p, signal), salesHistory(p, signal), parcelShapes(p, signal).catch(() => [])]);
+      const [sections, valuations, sales, shapes] = await Promise.all([
+        property(p, signal),
+        valuationHistory(p, signal),
+        salesHistory(p, signal),
+        parcelShapes(p, signal).catch(() => []),
+      ]);
       const rents = rentBenchmarks(p);
-      return { ...fromSections([...sections, sales, ...(rents ? [rents] : [])]), shapes };
+      return { ...fromSections([...sections, valuations, sales, ...(rents ? [rents] : [])]), shapes };
     }
     case 'condos':
       return fromSections(await condos(p, signal));
