@@ -1,4 +1,4 @@
-import { liDetailUrl, liWhere } from '@/api/topics';
+import { liDetailUrl, liWhere, taxCenterUrl } from '@/api/topics';
 
 describe('liDetailUrl', () => {
   it('builds the L&I Property History links Atlas uses', () => {
@@ -27,5 +27,11 @@ describe('liWhere', () => {
 
   it('escapes quotes in the address', () => {
     expect(liWhere({ account: '782273400', address: "1400 O'BRIEN ST" })).toContain("address = '1400 O''BRIEN ST'");
+  });
+});
+
+describe('taxCenterUrl', () => {
+  it('opens the property on the Philadelphia Tax Center, not the empty search', () => {
+    expect(taxCenterUrl('782273400')).toBe('https://tax-services.phila.gov/TAP/EWebServices/realestate/search/782273400');
   });
 });

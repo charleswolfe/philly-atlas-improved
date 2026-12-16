@@ -122,6 +122,13 @@ export function liWhere(p: Pick<PropertyRef, 'account' | 'address'>): string {
 /** permit types in the L&I permits table that are zoning permits */
 export const ZONING_PERMIT_TYPES = `'Zoning', 'ZP_ZON/USE', 'ZP_ZONING'`;
 
+/**
+ * Philadelphia Tax Center page for one property: opens its real estate tax account (balance, payments,
+ * liens) directly instead of the empty address search. Same link atlas.phila.gov uses.
+ */
+export const taxCenterUrl = (account: string) =>
+  `https://tax-services.phila.gov/TAP/EWebServices/realestate/search/${encodeURIComponent(account)}`;
+
 // ---------------------------------------------------------------------------
 // Topics
 // ---------------------------------------------------------------------------
@@ -169,7 +176,7 @@ async function property(p: PropertyRef, signal?: AbortSignal): Promise<Section[]
         { label: t('Sale Price'), value: money(r.sale_price) },
       ],
       links: [
-        { label: t('View tax balance & pay bill'), href: `https://www.phila.gov/revenue/realestatetax/?txtBRTNo=${p.account}` },
+        { label: t('View tax balance & pay bill'), href: taxCenterUrl(p.account) },
         { label: t('Learn about property tax programs'), href: 'https://www.phila.gov/services/payments-assistance-taxes/payment-plans-and-assistance-programs/' },
         { label: t('See more at Property Search'), href: `https://property.phila.gov/?p=${p.account}` },
       ],
