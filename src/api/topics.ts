@@ -184,6 +184,41 @@ async function property(p: PropertyRef, signal?: AbortSignal): Promise<Section[]
   ];
 }
 
+/**
+ * Sales: deeds that transfer the property (deed, sheriff's deed, land bank, ...), newest first, as on
+ * property.phila.gov. Miscellaneous deeds (corrections, easements) and mortgages are on the Deeds tab.
+ */
+async function salesHistory(p: PropertyRef, signal?: AbortSignal): Promise<Section> {
+  const rows = await cartoQuery<Record<string, string | number | null>>(
+    `SELECT DISTINCT document_id, display_date, document_type, adjusted_total_consideration, grantors, grantees
+     FROM rtt_summary
+     WHERE opa_account_num = ${sqlString(p.account)} AND document_type ILIKE '%DEED%' AND document_type NOT ILIKE '%MISC%'
+     ORDER BY display_date DESC LIMIT 100`,
+    signal,
+  );
+  return {
+    kind: 'records',
+    title: `${t('Sales History')} (${rows.length})`,
+    note: t('Source: Department of Records. Adjusted total is the price for this property when one deed covers several.'),
+    columns: [
+      { key: 'date', label: t('Date') },
+      { key: 'price', label: t('Adjusted Total') },
+      { key: 'grantee', label: t('Grantees') },
+      { key: 'grantor', label: t('Grantors') },
+      { key: 'id', label: t('Doc ID') },
+    ],
+    rows: rows.map((r) => ({
+      date: date(r.display_date) ?? '',
+      price: money(r.adjusted_total_consideration) ?? '',
+      grantee: str(r.grantees),
+      grantor: str(r.grantors),
+      id: str(r.document_id),
+      _href: deedDocumentUrl(str(r.document_id)),
+    })),
+    empty: t('No sales recorded since December 1999.'),
+  };
+}
+
 type Fmr = { efficiency: number | null; oneBedroom: number | null; twoBedroom: number | null; threeBedroom: number | null; fourBedroom: number | null };
 
 /** HUD Small Area Fair Market Rents for the property's ZIP (bundled data; no key at runtime). */
@@ -983,9 +1018,9 @@ const fromSections = (sections: Section[]): TopicResult => ({
 export async function fetchTopic(topic: Topic, p: PropertyRef, opts: TopicOptions = {}, signal?: AbortSignal): Promise<TopicResult> {
   switch (topic) {
     case 'property': {
-      const [sections, shapes] = await Promise.all([property(p, signal), parcelShapes(p, signal).catch(() => [])]);
+      const [sections, sales, shapes] = await Promise.all([property(p, signal), salesHistory(p, signal), parcelShapes(p, signal).catch(() => [])]);
       const rents = rentBenchmarks(p);
-      return { ...fromSections(rents ? [...sections, rents] : sections), shapes };
+      return { ...fromSections([...sections, sales, ...(rents ? [rents] : [])]), shapes };
     }
     case 'condos':
       return fromSections(await condos(p, signal));
