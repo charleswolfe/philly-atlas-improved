@@ -1,0 +1,16 @@
+# Switching to Spanish translates the UI; switching back restores English.
+appId: com.dataspheresolutions.phillyatlas
+name: Language switch
+---
+- launchApp:
+    clearState: true
+- tapOn: Settings
+- tapOn: Español
+- extendedWaitUntil:
+    visible: Idioma
+    timeout: 10000
+- assertVisible: Ajustes
+- tapOn: English
+- extendedWaitUntil:
+    visible: Language
+    timeout: 10000

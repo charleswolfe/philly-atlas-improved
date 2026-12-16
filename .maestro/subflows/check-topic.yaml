@@ -1,0 +1,12 @@
+# Opens one topic for City Hall by deep link and checks it rendered data.
+appId: com.dataspheresolutions.phillyatlas
+---
+- runFlow: { file: open-link.yaml, env: { LINK: "phillyatlas://782273400/${TOPIC}" } }
+- extendedWaitUntil:
+    visible:
+      id: topic-loaded-${TOPIC}
+    timeout: 45000
+- assertNotVisible:
+    id: topic-error
+- assertNotVisible:
+    id: topic-not-found

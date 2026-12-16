@@ -1,0 +1,14 @@
+# Every topic loads for City Hall without an error panel.
+appId: com.dataspheresolutions.phillyatlas
+name: All topics load
+---
+- launchApp:
+    clearState: true
+- runFlow: { file: subflows/check-topic.yaml, env: { TOPIC: property } }
+- runFlow: { file: subflows/check-topic.yaml, env: { TOPIC: deeds } }
+- runFlow: { file: subflows/check-topic.yaml, env: { TOPIC: li } }
+- runFlow: { file: subflows/check-topic.yaml, env: { TOPIC: zoning } }
+- runFlow: { file: subflows/check-topic.yaml, env: { TOPIC: voting } }
+- runFlow: { file: subflows/check-topic.yaml, env: { TOPIC: city-services } }
+- runFlow: { file: subflows/check-topic.yaml, env: { TOPIC: nearby-activity } }
+- runFlow: { file: subflows/check-topic.yaml, env: { TOPIC: condos } }

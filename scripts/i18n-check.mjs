@@ -2,7 +2,7 @@
 // Lists every translatable string (English keys) and reports which are missing per language.
 //   node scripts/i18n-check.mjs            report
 //   node scripts/i18n-check.mjs --keys     print all keys as JSON
-//   node scripts/i18n-check.mjs --strict   exit 1 if any language is missing keys (CI)
+//   node scripts/i18n-check.mjs --strict   exit 1 if any language is missing keys or UI text skips t() (CI)
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -51,4 +51,24 @@ for (const f of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
   console.log(`${f}: ${sorted.length - missing.length}/${sorted.length} translated${unused.length ? `, ${unused.length} unused` : ''}`);
   if (missing.length && process.argv.includes('--verbose')) missing.forEach((k) => console.log('   - ' + k));
 }
-if (process.argv.includes('--strict') && missingTotal) process.exit(1);
+
+// English typed straight into the UI instead of going through t().
+const ALLOWED_LITERALS = new Set(['OPA #', 'github.com/charleswolfe/philly-atlas-improved']);
+const untranslated = [];
+for (const file of files.filter((f) => f.endsWith('.tsx'))) {
+  const src = readFileSync(file, 'utf8');
+  const at = (i) => `${file.slice(root.length)}:${src.slice(0, i).split('\n').length}`;
+  for (const m of src.matchAll(/>([^<>{}]*[A-Za-z]{2,}[^<>{}]*)(?=[<{])/g)) {
+    const text = m[1].trim();
+    if (text && !/=>|&&|\|\||[();]/.test(m[1]) && !ALLOWED_LITERALS.has(text)) untranslated.push(`${at(m.index)}  ${text}`);
+  }
+  for (const m of src.matchAll(/\b(?:accessibilityLabel|accessibilityHint|placeholder|title|label|summary)="([^"]*[A-Za-z]{2,}[^"]*)"/g))
+    untranslated.push(`${at(m.index)}  ${m[1]}`);
+  for (const m of src.matchAll(/\?\?\s*'([A-Z][a-z][^']*)'/g)) untranslated.push(`${at(m.index)}  ${m[1]}`);
+}
+if (untranslated.length) {
+  console.log(`\nUI text not wrapped in t():`);
+  untranslated.forEach((u) => console.log('   ' + u));
+}
+
+if (process.argv.includes('--strict') && (missingTotal || untranslated.length)) process.exit(1);

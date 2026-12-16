@@ -41,7 +41,7 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
-      <AtlasMap onPress={onMapPress} summary="Map of Philadelphia. Use the search field to look up a property." />
+      <AtlasMap onPress={onMapPress} summary={t('Map of Philadelphia. Use the search field to look up a property.')} />
       <View
         pointerEvents="box-none"
         style={{

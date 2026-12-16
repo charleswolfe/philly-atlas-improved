@@ -60,6 +60,9 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
+    "test:live": "jest --config jest.live.config.js",
+    "test:ui": ". scripts/android-env.sh && maestro test .maestro",
+    "check:ios": "scripts/ios-check.sh",
     "postinstall": "patch-package"
   },
   "private": true,
@@ -70,7 +73,8 @@
       "/node_modules/",
       "/android/",
       "/ios/",
-      "\\.d\\.ts$"
+      "\\.d\\.ts$",
+      "\\.live\\.test\\.ts$"
     ],
     "setupFiles": [
       "./jest.setup.js"

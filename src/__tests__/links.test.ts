@@ -1,0 +1,19 @@
+import { liDetailUrl } from '@/api/topics';
+
+describe('liDetailUrl', () => {
+  it('builds the L&I Property History links Atlas uses', () => {
+    expect(liDetailUrl('permit', '1400 JOHN F KENNEDY BLVD', 'CP-2026-005065')).toBe(
+      'https://li.phila.gov/Property-History/search/Permit-Detail?address=%221400%20JOHN%20F%20KENNEDY%20BLVD%22&Id=CP-2026-005065',
+    );
+    expect(liDetailUrl('certification', '1400 JOHN F KENNEDY BLVD', '1500384')).toBe(
+      'https://li.phila.gov/property-history/search/building-certification-detail?address=%221400%20JOHN%20F%20KENNEDY%20BLVD%22&Id=1500384',
+    );
+    expect(liDetailUrl('license', '1400 JOHN F KENNEDY BLVD Unit 2', '123')).toBe(
+      'https://li.phila.gov/Property-History/search/Business-License-Detail?address=1400%20JOHN%20F%20KENNEDY%20BLVD%20Unit%202&Id=123',
+    );
+  });
+
+  it('returns no link without an ID', () => {
+    expect(liDetailUrl('case', '1400 JOHN F KENNEDY BLVD', '')).toBe('');
+  });
+});

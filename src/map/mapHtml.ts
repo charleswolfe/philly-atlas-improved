@@ -66,9 +66,9 @@ export function mapHtml(): string {
           paint: { 'fill-color': '#2176d2', 'fill-opacity': 0.25 } },
         { id: 'building-line', type: 'line', source: 'shapes', filter: ['==', ['get', 'kind'], 'building'],
           paint: { 'line-color': '#2176d2', 'line-width': 2 } },
-        // DOR easements: dotted outlines.
-        { id: 'easement-line', type: 'line', source: 'shapes', filter: ['==', ['get', 'kind'], 'easement'],
-          paint: { 'line-color': '#6d4c41', 'line-width': 2, 'line-dasharray': [1, 1.5] } },
+        // Registry map sheets (deeds): dashed purple outlines.
+        { id: 'regmap-line', type: 'line', source: 'shapes', filter: ['==', ['get', 'kind'], 'regmap'],
+          paint: { 'line-color': '#7b1fa2', 'line-width': 2, 'line-dasharray': [3, 2] } },
         // Parcel boundary (deeds and others).
         { id: 'parcel-fill', type: 'fill', source: 'shapes', filter: ['==', ['get', 'kind'], 'parcel'],
           paint: { 'fill-color': '#e8611a', 'fill-opacity': 0.18 } },

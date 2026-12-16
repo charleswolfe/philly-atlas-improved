@@ -30,14 +30,19 @@ export default function PermitScreen() {
       ) : null}
       <ScrollView contentContainerStyle={{ padding: 12, gap: 12 }}>
         {q.isLoading ? <ActivityIndicator color={theme.colors.primary} /> : null}
+        {q.isError ? (
+          <Panel testID="permit-error" title={t("Couldn't load")}>
+            <T>{t('Check your connection and try again.')}</T>
+          </Panel>
+        ) : null}
         {q.isSuccess && !p ? (
           <Panel title={t('Not found')}>
-            <T>No permit {id} in the open data.</T>
+            <T>{t('No permit {{id}} in the open data.', { id })}</T>
           </Panel>
         ) : null}
         {p ? (
           <>
-            <Panel title={t('Zoning Permit {{id}}', { id: p.permitnumber })}>
+            <Panel testID="permit-loaded" title={t('Zoning Permit {{id}}', { id: p.permitnumber })}>
               <FieldRow label={t('Address')} value={p.address} />
               <FieldRow label={t('Issued')} value={fmt(p.permitissuedate)} />
               <FieldRow label={t('Status')} value={p.status} />

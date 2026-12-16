@@ -1,0 +1,39 @@
+# Testing
+
+Four layers, from fastest to slowest. CI runs all of them.
+
+| Command | What it catches | Time | Where it runs |
+| --- | --- | --- | --- |
+| `npm test` | Logic bugs: search parsing, elections, share text, telemetry | seconds | every push (CI) |
+| `node scripts/i18n-check.mjs --strict` | Missing translations, and English typed into the UI without `t()` | seconds | every push (CI) |
+| `npm run test:live` | City data services that moved, were renamed or now need a token | ~10 s | nightly |
+| `npm run check:ios` | Native build breakage: pods out of sync, missing JS bundle ("No script URL provided"), share extension, Shortcuts action, languages, signing team, warnings in our own native code | ~10 min | every push (CI) |
+| `npm run check:ios -- --ui` | The app on a simulator: launch, search, every topic, deep links, permits, language switch | ~15 min | nightly |
+
+## Live City data (`npm run test:live`)
+
+`src/__tests__/live/city-data.live.test.ts` loads every topic and every
+nearby-activity type for City Hall from the real Carto and ArcGIS services. Any
+data source failure fails the test, including ones the app hides to show a
+partial page. When it fails, the message names the service, for example
+`arcgis:Political_Divisions (network: Token Required)`.
+
+## Native build (`npm run check:ios`)
+
+`scripts/ios-check.sh` regenerates `ios/`, runs `pod install`, makes a Release
+simulator build (the same configuration as an archive) and checks the result.
+Use it before archiving in Xcode. Set `IOS_SIMULATOR` to pick another simulator.
+
+## UI tests (`npm run test:ui`)
+
+The flows in `.maestro/` drive a Release build on a simulator or emulator with
+[Maestro](https://maestro.dev). Locally it lives in `~/Developer/toolchains/maestro`
+(unzipped from its GitHub release; `scripts/android-env.sh` puts it on `PATH`). Screens expose `testID`s for each outcome
+(`topic-loaded-<topic>`, `topic-error`, `topic-not-found`, `permit-row`,
+`permit-loaded`, `permits-error`), so the flows don't depend on wording or
+language.
+
+- iOS: `npm run check:ios -- --ui` builds, installs and runs them.
+- Android: install a release build on the emulator, then `npm run test:ui`.
+
+Add a flow for each bug fixed in the UI, so it stays fixed.

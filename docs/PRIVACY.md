@@ -15,6 +15,10 @@ Your recent searches, saved properties, theme and map settings, and recently vie
 
 To show property information, the app requests public data directly from City of Philadelphia services (Carto and ArcGIS Online), and loads its map library from unpkg.com. Like any website, these services receive your IP address and what was requested, including the address or account number you looked up. Their own privacy policies apply. Rent benchmarks come from HUD data that is built into the app, so viewing them sends no request.
 
+## Links to other websites
+
+Links to City pages, such as L&I permit details, open in an in-app browser. Street View opens Google Maps at the property's location, so Google receives that location when you tap it. Those websites have their own privacy policies.
+
 ## Anonymous usage analytics
 
 If analytics is on, the app sends anonymous usage events to PostHog, an analytics service: which screens and features are used, how long data takes to load and which data sources fail, how the app was opened (for example from a Shortcut or link), which outside websites were opened (domain and link name only), the device type, operating system, screen size and app version. PostHog estimates an approximate city or region from your IP address. Events are linked to a random ID created by the app, not to you. The app never sends the addresses or account numbers you look up, owner names, what you type into search, or your precise location. Turn analytics off at any time in Settings → Privacy.

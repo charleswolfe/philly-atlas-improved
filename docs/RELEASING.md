@@ -43,3 +43,20 @@ Builds run on GitHub Actions with fastlane: **Actions → Release → Run workfl
 2. Run the accessibility checklist in ACCESSIBILITY.md.
 3. Run **Release** with `beta`, test on TestFlight / internal testing, then run it with `release`.
 4. Submit for review in App Store Connect (the lane uploads but does not submit).
+
+## Xcode Cloud (optional alternative for iOS)
+
+`ios/` is generated, so the only committed file under it is
+`ios/ci_scripts/ci_post_clone.sh`. Xcode Cloud runs it after cloning: it installs
+Node and CocoaPods, runs `npm ci`, `expo prebuild` and `pod install`, and then
+Xcode Cloud archives `ios/PhillyAtlasImproved.xcworkspace`.
+
+Workflow settings:
+
+- **Start condition:** Branch Changes → `main`.
+- **Action:** Archive, scheme `PhillyAtlasImproved`, platform iOS, distribution
+  TestFlight (Internal Testing).
+- **Environment variables (secret):** `EXPO_PUBLIC_POSTHOG_KEY`,
+  `EXPO_PUBLIC_POSTHOG_HOST`. Optional; without them analytics stay off.
+
+Xcode Cloud assigns its own build numbers and manages signing.

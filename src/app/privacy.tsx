@@ -14,7 +14,7 @@ export default function Privacy() {
           <T>{t(s.body)}</T>
           {s.title === 'Contact' && !PRIVACY_CONTACT_URL.includes('[') ? (
             <LinkText href={PRIVACY_CONTACT_URL} context="privacy">
-              Project page
+              {t('Project page')}
             </LinkText>
           ) : null}
         </Panel>

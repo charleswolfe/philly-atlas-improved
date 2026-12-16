@@ -70,6 +70,25 @@ export function distanceMeters(lat1: number, lon1: number, lat2: number, lon2: n
 export type GeoJSONGeometry = { type: string; coordinates: unknown };
 export type GeoFeature<P> = { type: 'Feature'; properties: P; geometry: GeoJSONGeometry | null };
 
+/** Center of a geometry's bounding box (good enough to point at a map sheet or parcel). */
+export function centroid(g: GeoJSONGeometry): { lat: number; lon: number } | null {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const visit = (c: unknown): void => {
+    if (!Array.isArray(c)) return;
+    if (typeof c[0] === 'number' && typeof c[1] === 'number') {
+      minX = Math.min(minX, c[0]);
+      maxX = Math.max(maxX, c[0]);
+      minY = Math.min(minY, c[1]);
+      maxY = Math.max(maxY, c[1]);
+    } else c.forEach(visit);
+  };
+  visit(g.coordinates);
+  return Number.isFinite(minX) ? { lat: (minY + maxY) / 2, lon: (minX + maxX) / 2 } : null;
+}
+
 /** Same as arcgisNear, but returns GeoJSON features (for drawing shapes on the map). */
 export async function arcgisShapes<P>(
   service: string,

@@ -1,0 +1,12 @@
+# Fresh install opens to the map with search, settings and the permits button.
+appId: com.dataspheresolutions.phillyatlas
+name: Launch
+tags: [smoke]
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Search for an address, OPA account, or DOR number
+    timeout: 30000
+- assertVisible: Settings
+- assertVisible: Recent zoning permits

@@ -1,0 +1,16 @@
+# Deep links used by Shortcuts and the share sheet.
+appId: com.dataspheresolutions.phillyatlas
+name: Deep links
+---
+- launchApp:
+    clearState: true
+- runFlow: { file: subflows/open-link.yaml, env: { LINK: "phillyatlas://search?q=1400%20John%20F%20Kennedy%20Blvd" } }
+- extendedWaitUntil:
+    visible:
+      id: topic-loaded-property
+    timeout: 45000
+- runFlow: { file: subflows/open-link.yaml, env: { LINK: "phillyatlas://zz-not-a-philly-address/property" } }
+- extendedWaitUntil:
+    visible:
+      id: topic-not-found
+    timeout: 30000

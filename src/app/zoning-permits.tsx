@@ -47,17 +47,18 @@ export default function ZoningPermits() {
             {q.isSuccess ? t('{{count}} zoning permits issued', { count: permits.length }) : ' '} · {t('Source: L&I. Tap a permit for details.')}
           </T>
           {q.isLoading ? <ActivityIndicator color={c.primary} /> : null}
-          {q.isError ? <T style={{ color: c.danger }}>{t("Couldn't load permits. Check your connection.")}</T> : null}
+          {q.isError ? <T testID="permits-error" style={{ color: c.danger }}>{t("Couldn't load permits. Check your connection.")}</T> : null}
         </View>
       }
       renderItem={({ item: p }) => (
         <Pressable
           onPress={() => router.push({ pathname: '/permit/[id]', params: { id: p.permitnumber } })}
+          testID="permit-row"
           accessibilityRole="button"
           accessibilityLabel={`${p.address ?? t('Address not listed')}. ${fmt(p.permitissuedate)}. ${p.approvedscopeofwork || p.typeofwork || ''}. ${p.status ?? ''}`}
           accessibilityHint={t('Opens permit details')}>
           <Panel>
-            <T style={{ fontWeight: '700' }}>{p.address ?? 'Address not listed'}</T>
+            <T style={{ fontWeight: '700' }}>{p.address ?? t('Address not listed')}</T>
             <T variant="caption">
               {fmt(p.permitissuedate)} · {p.permitnumber} · {p.status}
             </T>

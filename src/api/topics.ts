@@ -1,7 +1,7 @@
 import hudFmr from '@/data/hud-fmr.json';
 import type { Topic } from '@/features/topics';
 
-import { arcgisNear, arcgisShapes, arcgisWhere, distanceMeters, type GeoJSONGeometry } from './arcgis';
+import { arcgisNear, arcgisShapes, arcgisWhere, centroid, distanceMeters, type GeoJSONGeometry } from './arcgis';
 import { currentLocale, t } from '@/i18n';
 import { formatElectionDate, nextElection } from '@/lib/elections';
 
@@ -19,7 +19,7 @@ export type MapPoint = { lat: number; lon: number; label: string; color?: string
 /** A polygon or line drawn on the map for the current topic. */
 export type Shape = {
   geometry: GeoJSONGeometry;
-  kind: 'parcel' | 'zoning' | 'overlay' | 'division' | 'building' | 'easement';
+  kind: 'parcel' | 'zoning' | 'overlay' | 'division' | 'building' | 'regmap';
   label?: string;
   color?: string;
 };
@@ -65,7 +65,7 @@ export type Section =
     }
   | { kind: 'notice'; title?: string; text: string; links?: SectionLink[] };
 
-export type ActivityType = '311' | 'crime' | 'zoning-appeals' | 'vacant' | 'permits' | 'demolitions' | 'unsafe';
+export type ActivityType = '311' | 'crime' | 'zoning-appeals' | 'permits' | 'demolitions' | 'unsafe';
 export type ActivityDays = 30 | 90 | 365;
 export type TopicOptions = { activity?: ActivityType; days?: ActivityDays };
 
@@ -73,7 +73,6 @@ export const ACTIVITY_LABELS: Record<ActivityType, string> = {
   '311': '311 Requests',
   crime: 'Crime Incidents',
   'zoning-appeals': 'Zoning Appeals',
-  vacant: 'Vacant Properties',
   permits: 'Construction Permits',
   demolitions: 'Demolition Permits',
   unsafe: 'Unsafe Buildings',
@@ -218,7 +217,7 @@ async function condos(p: PropertyRef, signal?: AbortSignal): Promise<Section[]> 
 }
 
 async function deeds(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
-  const [parcels, docs, parcelShape, easements] = await Promise.all([
+  const [parcels, docs, parcelShape, regmaps] = await Promise.all([
     cartoQuery<Record<string, string | number | null>>(
       `SELECT mapreg, status, orig_date, inactdate, condoflag, separated_rights, house, suf, stdir, stnam, stdes, unit,
               ROUND(ST_Area(the_geom::geography) * 10.7639) AS area_sqft,
@@ -232,10 +231,21 @@ async function deeds(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult>
       signal,
     ),
     parcelShapes(p, signal),
-    arcgisShapes<{ easementtype: number }>('DOR_Easement', p.lon, p.lat, { meters: 120, outFields: 'easementtype' }, signal).catch(() => []),
+    // Registry map sheets covering the property (the index is public; the sheet images need a City API key).
+    arcgisShapes<{ RECMAP: string; RECSUB: string | null; SCALE: number | null }>(
+      'MASTERMAPINDEX',
+      p.lon,
+      p.lat,
+      { meters: 10, outFields: 'RECMAP,RECSUB,SCALE' },
+      signal,
+    ),
   ]);
+  const sheets = regmaps
+    .filter((m) => str(m.properties.RECMAP))
+    .sort((a, b) => str(a.properties.RECMAP).localeCompare(str(b.properties.RECMAP)));
+  // Easements, right-of-way and trans-parcel lines come from the DOR basemap tiles.
   const shapes: Shape[] = [
-    ...easements.filter((e) => e.geometry).map((e) => ({ geometry: e.geometry!, kind: 'easement' as const, label: t('Easement') })),
+    ...sheets.filter((m) => m.geometry).map((m) => ({ geometry: m.geometry!, kind: 'regmap' as const, label: t('Registry map {{id}}', { id: str(m.properties.RECMAP) }) })),
     ...parcelShape,
   ];
   const parcelAddress = (d: Record<string, string | number | null>) =>
@@ -281,10 +291,42 @@ async function deeds(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult>
     sortable: ['date', 'type'],
     links: [{ label: t('PhilaDox'), href: 'https://www.phila.gov/departments/department-of-records/philadox/' }],
   });
-  if (easements.length) {
-    sections.push({ kind: 'notice', title: t('Easements'), text: t('{{count}} recorded easements nearby, shown on the map with a dotted outline.', { count: easements.length }) });
-  }
+  sections.push({
+    kind: 'records',
+    title: `${t('Registry Maps')} (${sheets.length})`,
+    note: t('Department of Records map sheets covering this property, outlined on the map. Tap one to show it.'),
+    columns: [
+      { key: 'map', label: t('Registry Map') },
+      { key: 'scale', label: t('Scale') },
+    ],
+    rows: sheets.map((m) => {
+      const c = m.geometry ? centroid(m.geometry) : null;
+      return {
+        map: [str(m.properties.RECMAP), str(m.properties.RECSUB)].filter(Boolean).join(' '),
+        scale: m.properties.SCALE ? `1″ = ${m.properties.SCALE}′` : '',
+        ...(c ? { _lat: String(c.lat), _lon: String(c.lon) } : {}),
+      };
+    }),
+    empty: t('No registry map sheets found.'),
+    links: [{ label: t('View the sheet images on atlas.phila.gov'), href: `https://atlas.phila.gov/${encodeURIComponent(p.address)}/deeds` }],
+  });
   return { sections, shapes, points: [] };
+}
+
+/** L&I Property History detail pages, the same links atlas.phila.gov uses. Empty when there's no ID. */
+export function liDetailUrl(kind: 'permit' | 'certification' | 'case' | 'appeal' | 'license', address: string, id: string): string {
+  if (!id) return '';
+  const path = {
+    permit: 'Permit-Detail',
+    certification: 'building-certification-detail',
+    case: 'Violation-Detail',
+    appeal: 'appeal-detail',
+    license: 'Business-License-Detail',
+  }[kind];
+  // Permits and certifications expect the address in quotes.
+  const addr = kind === 'permit' || kind === 'certification' ? `"${address}"` : address;
+  const base = kind === 'certification' ? 'property-history' : 'Property-History';
+  return `https://li.phila.gov/${base}/search/${path}?address=${encodeURIComponent(addr)}&Id=${encodeURIComponent(id)}`;
 }
 
 async function li(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
@@ -293,21 +335,22 @@ async function li(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
   type Bldg = { bin: string; building_name: string | null; address: string | null; approx_hgt: number | null; square_ft: number | null };
   const [buildings, certs, permits, inspections, violations, appeals, licenses] = await Promise.all([
     arcgisShapes<Bldg>('LI_BUILDING_FOOTPRINTS', p.lon, p.lat, { meters: 15, outFields: 'bin,building_name,address,approx_hgt,square_ft' }, signal).catch(() => []),
-    q(`SELECT buildingcerttype, inspectiondate, inspectionresult, expirationdate FROM building_certs
+    q(`SELECT buildingcerttype, inspectiondate, inspectionresult, expirationdate, bin, address FROM building_certs
        WHERE address = ${sqlString(p.address)} ORDER BY inspectiondate DESC LIMIT 50`),
-    q(`SELECT permitissuedate, permitnumber, permitdescription, typeofwork, status FROM permits
+    q(`SELECT permitissuedate, permitnumber, permitdescription, typeofwork, status, address, unit_num FROM permits
        WHERE opa_account_num = ${acct} ORDER BY permitissuedate DESC LIMIT 100`),
-    q(`SELECT investigationcompleted, casenumber, investigationtype, investigationstatus FROM case_investigations
+    q(`SELECT investigationcompleted, casenumber, investigationtype, investigationstatus, address, unit_num FROM case_investigations
        WHERE opa_account_num = ${acct} ORDER BY investigationcompleted DESC NULLS LAST LIMIT 100`),
-    q(`SELECT violationdate, violationnumber, violationcodetitle, violationstatus FROM violations
+    q(`SELECT violationdate, violationnumber, violationcodetitle, violationstatus, casenumber, address, unit_num FROM violations
        WHERE opa_account_num = ${acct} ORDER BY violationdate DESC LIMIT 100`),
-    q(`SELECT createddate, appealnumber, appealgrounds, appealtype, appealstatus FROM appeals
+    q(`SELECT createddate, appealnumber, appealgrounds, appealtype, appealstatus, address, unit_num FROM appeals
        WHERE opa_account_num = ${acct} AND applicationtype NOT IN ('RB_ZBA', 'Zoning Board of Adjustment')
        ORDER BY createddate DESC LIMIT 100`),
-    q(`SELECT initialissuedate, licensenum, business_name, licensetype, licensestatus FROM business_licenses
+    q(`SELECT initialissuedate, licensenum, business_name, licensetype, licensestatus, address, unit_num FROM business_licenses
        WHERE opa_account_num = ${acct} ORDER BY initialissuedate DESC LIMIT 100`),
   ]);
   const history = [{ label: t('See all at L&I Property History'), href: L_AND_I_HISTORY }];
+  const rowAddress = (r: Record<string, string>) => (str(r.unit_num) ? `${str(r.address)} Unit ${str(r.unit_num)}` : str(r.address)) || p.address;
   const buildingSection: Section = {
     kind: 'records',
     title: `${t('Buildings')} (${buildings.length})`,
@@ -339,7 +382,7 @@ async function li(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
         { key: 'result', label: t('Result') },
         { key: 'exp', label: t('Expiration Date') },
       ],
-      rows: certs.map((r) => ({ type: str(r.buildingcerttype), date: date(r.inspectiondate) ?? '', result: str(r.inspectionresult), exp: date(r.expirationdate) ?? '' })),
+      rows: certs.map((r) => ({ type: str(r.buildingcerttype), date: date(r.inspectiondate) ?? '', result: str(r.inspectionresult), exp: date(r.expirationdate) ?? '', _href: liDetailUrl('certification', str(r.address) || p.address, str(r.bin)) })),
       empty: t('No building certifications found.'),
       links: history,
     },
@@ -352,7 +395,7 @@ async function li(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
         { key: 'desc', label: t('Description') },
         { key: 'status', label: t('Status') },
       ],
-      rows: permits.map((r) => ({ date: date(r.permitissuedate) ?? '', id: str(r.permitnumber), desc: str(r.permitdescription) || str(r.typeofwork), status: str(r.status) })),
+      rows: permits.map((r) => ({ date: date(r.permitissuedate) ?? '', id: str(r.permitnumber), desc: str(r.permitdescription) || str(r.typeofwork), status: str(r.status), _href: liDetailUrl('permit', str(r.address) || p.address, str(r.permitnumber)) })),
       empty: t('No permits found.'),
       links: history,
     },
@@ -365,7 +408,7 @@ async function li(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
         { key: 'desc', label: t('Description') },
         { key: 'status', label: t('Status') },
       ],
-      rows: inspections.map((r) => ({ date: date(r.investigationcompleted) ?? '', id: str(r.casenumber), desc: str(r.investigationtype), status: str(r.investigationstatus) })),
+      rows: inspections.map((r) => ({ date: date(r.investigationcompleted) ?? '', id: str(r.casenumber), desc: str(r.investigationtype), status: str(r.investigationstatus), _href: liDetailUrl('case', rowAddress(r), str(r.casenumber)) })),
       empty: t('No inspections found.'),
       links: history,
     },
@@ -378,7 +421,7 @@ async function li(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
         { key: 'desc', label: t('Description') },
         { key: 'status', label: t('Status') },
       ],
-      rows: violations.map((r) => ({ date: date(r.violationdate) ?? '', id: str(r.violationnumber), desc: str(r.violationcodetitle), status: str(r.violationstatus) })),
+      rows: violations.map((r) => ({ date: date(r.violationdate) ?? '', id: str(r.violationnumber), desc: str(r.violationcodetitle), status: str(r.violationstatus), _href: liDetailUrl('case', rowAddress(r), str(r.casenumber)) })),
       empty: t('No violations found.'),
       links: history,
     },
@@ -392,7 +435,7 @@ async function li(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
         { key: 'type', label: t('Type') },
         { key: 'status', label: t('Status') },
       ],
-      rows: appeals.map((r) => ({ date: date(r.createddate) ?? '', id: str(r.appealnumber), grounds: str(r.appealgrounds), type: str(r.appealtype), status: str(r.appealstatus) })),
+      rows: appeals.map((r) => ({ date: date(r.createddate) ?? '', id: str(r.appealnumber), grounds: str(r.appealgrounds), type: str(r.appealtype), status: str(r.appealstatus), _href: liDetailUrl('appeal', rowAddress(r), str(r.appealnumber)) })),
       empty: t('No L&I appeals found.'),
       links: history,
     },
@@ -406,7 +449,7 @@ async function li(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
         { key: 'type', label: t('Type') },
         { key: 'status', label: t('Status') },
       ],
-      rows: licenses.map((r) => ({ date: date(r.initialissuedate) ?? '', id: str(r.licensenum), name: str(r.business_name), type: str(r.licensetype), status: str(r.licensestatus) })),
+      rows: licenses.map((r) => ({ date: date(r.initialissuedate) ?? '', id: str(r.licensenum), name: str(r.business_name), type: str(r.licensetype), status: str(r.licensestatus), _href: liDetailUrl('license', rowAddress(r), str(r.licensenum)) })),
       empty: t('No business licenses found.'),
       links: history,
     },
@@ -604,7 +647,12 @@ const PARKING: Record<string, string> = {
 async function voting(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
   type Official = Record<string, string | number | null>;
   const [divisions, districts] = await Promise.all([
-    arcgisShapes<{ division_num: string }>('Political_Divisions', p.lon, p.lat, { outFields: 'division_num' }, signal),
+    // The ArcGIS Political_Divisions layer now requires a token; Carto has the same boundaries.
+    cartoQuery<{ division_num: string; geojson: string }>(
+      `SELECT division_num, ST_AsGeoJSON(the_geom, 6) AS geojson FROM political_divisions
+       WHERE ST_Intersects(the_geom, ST_SetSRID(ST_Point(${Number(p.lon)}, ${Number(p.lat)}), 4326)) LIMIT 1`,
+      signal,
+    ).then((rows) => rows.map((r) => ({ properties: { division_num: r.division_num }, geometry: JSON.parse(r.geojson) as GeoJSONGeometry }))),
     arcgisNear<{ district_num: number }>('Council_Districts_2024', p.lon, p.lat, {}, signal),
   ]);
   const councilDistrict = districts[0]?.attributes.district_num;
@@ -879,24 +927,6 @@ async function nearbyActivity(p: PropertyRef, opts: TopicOptions, signal?: Abort
       columns = [{ key: 'date', label: t('Date') }, { key: 'location', label: t('Location') }, { key: 'type', label: t('Description') }, { key: 'distance', label: t('Distance') }];
       map = (r) => ({ date: date(r.casecreateddate) ?? '', location: str(r.address), type: str(r.violationcodetitle) });
       break;
-    case 'vacant': {
-      type V = { address: string; vacant_flag: string; bldg_desc: string };
-      const fs = await arcgisNear<V>('Vacant_Indicators_Points', p.lon, p.lat, { meters: radius, geometry: true }, signal);
-      rows = fs
-        .filter((f) => f.geometry)
-        .map((f) => ({
-          address: f.attributes.address,
-          vacant_flag: f.attributes.vacant_flag,
-          bldg_desc: f.attributes.bldg_desc,
-          lat: f.geometry!.y,
-          lon: f.geometry!.x,
-          dist: distanceMeters(p.lat, p.lon, f.geometry!.y, f.geometry!.x),
-        }) as unknown as R)
-        .sort((a, b) => a.dist - b.dist);
-      columns = [{ key: 'location', label: t('Address') }, { key: 'type', label: t('Vacancy Type') }, { key: 'desc', label: t('Description') }, { key: 'distance', label: t('Distance') }];
-      map = (r) => ({ location: str(r.address), type: str(r.vacant_flag), desc: str(r.bldg_desc) });
-      break;
-    }
   }
 
   return [
@@ -904,15 +934,13 @@ async function nearbyActivity(p: PropertyRef, opts: TopicOptions, signal?: Abort
       kind: 'records',
       title: `${t(ACTIVITY_LABELS[activity])} (${rows.length})`,
       note:
-        activity === 'vacant'
-          ? t('Within {{distance}}.', { distance: feet(radius) })
-          : days === 365
-            ? t('Within {{distance}}, last year.', { distance: feet(radius) })
-            : t('Within {{distance}}, last {{days}} days.', { distance: feet(radius), days }),
+        days === 365
+          ? t('Within {{distance}}, last year.', { distance: feet(radius) })
+          : t('Within {{distance}}, last {{days}} days.', { distance: feet(radius), days }),
       columns,
       rows: rows.map((r) => ({ ...map(r), distance: feet(Number(r.dist)), _lat: String(r.lat), _lon: String(r.lon) })),
       empty: t('Nothing found nearby for this period.'),
-      sortable: activity === 'vacant' ? ['distance', 'location'] : ['distance', 'date'],
+      sortable: ['distance', 'date'],
       points: rows.filter((r) => r.lat != null).map((r) => ({ lat: Number(r.lat), lon: Number(r.lon), label: map(r).type || map(r).location || '' })),
       links,
     },

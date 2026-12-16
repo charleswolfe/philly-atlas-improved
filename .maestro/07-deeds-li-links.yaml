@@ -1,0 +1,26 @@
+# Deeds lists registry map sheets; an L&I permit opens its City page in the in-app browser.
+appId: com.dataspheresolutions.phillyatlas
+name: Registry maps and L&I links
+---
+- launchApp:
+    clearState: true
+- runFlow: { file: subflows/open-link.yaml, env: { LINK: "phillyatlas://782273400/deeds" } }
+- extendedWaitUntil:
+    visible: { id: topic-loaded-deeds }
+    timeout: 45000
+- scrollUntilVisible:
+    element: ".*001N09.*"
+    direction: DOWN
+- runFlow: { file: subflows/open-link.yaml, env: { LINK: "phillyatlas://782273400/li" } }
+- extendedWaitUntil:
+    visible: { id: topic-loaded-li }
+    timeout: 45000
+- scrollUntilVisible:
+    element: ".*Opens a web page.*|.*CP-20.*"
+    direction: DOWN
+- tapOn: ".*CP-20.*"
+- extendedWaitUntil:
+    visible: ".*li\\.phila\\.gov.*"
+    timeout: 30000
+- tapOn: ".*Done.*"
+- assertVisible: { id: topic-loaded-li }

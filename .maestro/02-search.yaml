@@ -1,0 +1,19 @@
+# Type an address, pick the suggestion, land on the property page.
+appId: com.dataspheresolutions.phillyatlas
+name: Search by address
+tags: [smoke]
+---
+- launchApp:
+    clearState: true
+- tapOn: Search for an address, OPA account, or DOR number
+- inputText: 1400 John F Kennedy Blvd
+- extendedWaitUntil:
+    visible: ".*782273400.*"
+    timeout: 30000
+- tapOn: ".*782273400.*"
+- extendedWaitUntil:
+    visible:
+      id: topic-loaded-property
+    timeout: 45000
+- assertNotVisible:
+    id: topic-error

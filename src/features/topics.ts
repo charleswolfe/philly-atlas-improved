@@ -1,13 +1,13 @@
 /** Atlas topic slugs, matching atlas.phila.gov URLs. */
 export const TOPICS = [
   'property',
-  'condos',
   'deeds',
   'li',
   'zoning',
   'voting',
   'city-services',
   'nearby-activity',
+  'condos',
 ] as const;
 
 export type Topic = (typeof TOPICS)[number];

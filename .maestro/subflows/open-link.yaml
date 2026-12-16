@@ -1,0 +1,11 @@
+# Opens a phillyatlas:// link. iOS asks "Open in “Philly Atlas Improved”?" for
+# links from outside the app; tap Open (by position: the system alert's text
+# isn't tappable by name).
+appId: com.dataspheresolutions.phillyatlas
+---
+- openLink: ${LINK}
+- runFlow:
+    when:
+      visible: Open in .*
+    commands:
+      - tapOn: { point: "68%,54%" }

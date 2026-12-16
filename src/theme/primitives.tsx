@@ -92,18 +92,20 @@ export function Panel({
   right,
   children,
   style,
+  testID,
 }: {
   title?: string;
   right?: ReactNode;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }) {
   const theme = useTheme();
   const c = theme.colors;
 
   if (theme.panel === 'window') {
     return (
-      <View style={[{ backgroundColor: c.surface, padding: 2 }, bevel(theme), style]}>
+      <View testID={testID} style={[{ backgroundColor: c.surface, padding: 2 }, bevel(theme), style]}>
         {title ? (
           <View style={[styles.row, { backgroundColor: c.headerBg, paddingHorizontal: 6, paddingVertical: 3 }]}>
             <T accessibilityRole="header" style={{ color: c.headerText, fontWeight: '700', flex: 1 }} numberOfLines={1}>
@@ -119,7 +121,7 @@ export function Panel({
 
   if (theme.panel === 'grouped') {
     return (
-      <View style={style}>
+      <View testID={testID} style={style}>
         {title ? (
           <View style={[styles.row, { paddingHorizontal: 16, paddingBottom: 6 }]}>
             <T accessibilityRole="header" variant="caption" style={{ textTransform: 'uppercase', flex: 1 }}>
@@ -135,7 +137,7 @@ export function Panel({
 
   if (theme.panel === 'flat') {
     return (
-      <View style={[{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }, style]}>
+      <View testID={testID} style={[{ backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }, style]}>
         {title ? (
           <View style={[styles.row, { backgroundColor: c.headerBg, paddingHorizontal: 12, paddingVertical: 8 }]}>
             <T accessibilityRole="header" variant="title" style={{ color: c.headerText, flex: 1 }}>
@@ -152,6 +154,7 @@ export function Panel({
   // Material card
   return (
     <View
+      testID={testID}
       style={[
         {
           backgroundColor: c.surface,
@@ -210,11 +213,13 @@ export function Button({
   onPress,
   kind = 'primary',
   accessibilityLabel,
+  accessibilityHint,
 }: {
   label: string;
   onPress: () => void;
   kind?: 'primary' | 'secondary';
   accessibilityLabel?: string;
+  accessibilityHint?: string;
 }) {
   const theme = useTheme();
   const c = theme.colors;
@@ -223,6 +228,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
       onPress={onPress}
       style={({ pressed }) => [
         { paddingHorizontal: 14, paddingVertical: 8, minHeight: 44, alignItems: 'center', justifyContent: 'center' },

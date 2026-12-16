@@ -38,7 +38,8 @@ expo-env.d.ts
 *.orig.*
 
 # Generated native projects (Expo Continuous Native Generation)
-/ios
+/ios/*
+!/ios/ci_scripts/
 /android
 
 # Logs

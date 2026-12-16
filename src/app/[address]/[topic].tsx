@@ -19,6 +19,7 @@ import {
 import { IconButton } from '@/components/IconButton';
 import { SectionView } from '@/components/SectionView';
 import { openProperty } from '@/features/search/SearchBox';
+import { openExternal } from '@/lib/openExternal';
 import { DEFAULT_TOPIC, isTopic, type Topic, TOPIC_LABELS, TOPICS } from '@/features/topics';
 import { useWidthClass } from '@/layout/breakpoints';
 import { AtlasMap } from '@/map/AtlasMap';
@@ -117,11 +118,17 @@ export default function TopicScreen() {
       message: `${p.address} – Philly Atlas Improved\nphillyatlas://${encodeURIComponent(p.address)}/${topic}`,
     }).catch(() => {});
   };
+  // Atlas's street view (Cyclomedia) needs a City login; Google Street View is public.
+  const streetView = () => {
+    if (!p) return;
+    trackFeature('street_view_opened', { topic });
+    openExternal(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}`, 'Street View', 'property_header', { system: true });
+  };
 
   const header = (
     <View style={[{ gap: 10 }, theme.style === 'win95' ? [{ backgroundColor: c.surface, padding: 8 }, bevel(theme)] : null]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1, minWidth: width === 'compact' ? '100%' : 200 }}>
           <T variant="heading" accessibilityRole="header" numberOfLines={2}>
             {p ? p.address : params.address}
           </T>
@@ -143,6 +150,9 @@ export default function TopicScreen() {
           />
         ) : null}
         {p ? <Button label={t('Share')} kind="secondary" onPress={share} /> : null}
+        {p ? (
+          <Button label={t('Street View')} kind="secondary" accessibilityHint={t('Opens Google Street View at this property')} onPress={streetView} />
+        ) : null}
       </View>
       {width === 'compact' ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -12 }} contentContainerStyle={{ paddingHorizontal: 12 }}>
@@ -164,9 +174,7 @@ export default function TopicScreen() {
               wrap={false}
             />
           </ScrollView>
-          {activity !== 'vacant' ? (
-            <Choices options={DAYS.map((d) => ({ ...d, label: t(d.label) }))} value={`${days}`} onChange={(d) => setDays(Number(d) as ActivityDays)} />
-          ) : null}
+          <Choices options={DAYS.map((d) => ({ ...d, label: t(d.label) }))} value={`${days}`} onChange={(d) => setDays(Number(d) as ActivityDays)} />
         </View>
       ) : null}
     </View>
@@ -174,33 +182,46 @@ export default function TopicScreen() {
 
   const body = (() => {
     if (prop.isLoading) return <ActivityIndicator accessibilityLabel={t('Loading property')} style={{ marginTop: 24 }} color={c.primary} />;
-    if (prop.isError) return <Panel title={t("Couldn't load")}><T>{t('Check your connection and try again.')}</T></Panel>;
-    if (!p)
+    // testIDs mark each outcome for the UI tests in .maestro/.
+    if (prop.isError)
       return (
-        <Panel title={t('Not found')}>
-          <T>No Philadelphia property matches “{params.address}”. This app covers Philadelphia addresses only.</T>
+        <Panel testID="topic-error" title={t("Couldn't load")}>
+          <T>{t('Check your connection and try again.')}</T>
         </Panel>
       );
-    if (sections.isLoading) return <ActivityIndicator accessibilityLabel={`Loading ${TOPIC_LABELS[topic]}`} style={{ marginTop: 24 }} color={c.primary} />;
+    if (!p)
+      return (
+        <Panel testID="topic-not-found" title={t('Not found')}>
+          <T>{t('No Philadelphia property matches “{{query}}”. This app covers Philadelphia addresses only.', { query: params.address })}</T>
+        </Panel>
+      );
+    if (sections.isLoading)
+      return <ActivityIndicator accessibilityLabel={t('Loading {{topic}}', { topic: t(TOPIC_LABELS[topic]) })} style={{ marginTop: 24 }} color={c.primary} />;
     if (sections.isError)
       return (
-        <Panel title={t('Couldn\'t load')}>
+        <Panel testID="topic-error" title={t("Couldn't load")}>
           <T>{t("Some City data services didn't respond.")}</T>
           <Button label={t('Try again')} onPress={() => sections.refetch()} />
         </Panel>
       );
-    return (sections.data?.sections ?? []).map((s, i) => (
-      <SectionView
-        key={`${topic}-${i}`}
-        section={s}
-        highlighted={highlight ? `${highlight.lat},${highlight.lon}` : null}
-        onHighlight={(pt) => {
-          setHighlight(pt);
-          if (mapMode === 'hidden') setMapModeState('split');
-          trackFeature('result_highlighted', { topic });
-        }}
-      />
-    ));
+    return (
+      <View style={{ gap: 12 }}>
+        {/* Small marker at the top: UI tests check for it, and a long list's center can be off screen. */}
+        <View testID={`topic-loaded-${topic}`} style={{ height: 1, marginBottom: -13 }} />
+        {(sections.data?.sections ?? []).map((s, i) => (
+          <SectionView
+            key={`${topic}-${i}`}
+            section={s}
+            highlighted={highlight ? `${highlight.lat},${highlight.lon}` : null}
+            onHighlight={(pt) => {
+              setHighlight(pt);
+              if (mapMode === 'hidden') setMapModeState('split');
+              trackFeature('result_highlighted', { topic });
+            }}
+          />
+        ))}
+      </View>
+    );
   })();
 
   const footer = (

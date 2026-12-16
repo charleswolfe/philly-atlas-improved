@@ -1,0 +1,20 @@
+# The citywide recent zoning permits list loads, and a permit opens.
+appId: com.dataspheresolutions.phillyatlas
+name: Recent zoning permits
+---
+- launchApp:
+    clearState: true
+- tapOn: Recent zoning permits
+- extendedWaitUntil:
+    visible:
+      id: permit-row
+    timeout: 30000
+- assertNotVisible:
+    id: permits-error
+- tapOn:
+    id: permit-row
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: permit-loaded
+    timeout: 30000
