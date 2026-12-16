@@ -7,7 +7,12 @@ cd "$CI_PRIMARY_REPOSITORY_PATH"
 
 export HOMEBREW_NO_INSTALL_CLEANUP=1
 export HOMEBREW_NO_AUTO_UPDATE=1
-brew install node cocoapods
+# Parallel bottle downloads sometimes trip over each other's .incomplete files
+# in the cache ("rb_file_s_rename"); brew then exits 1 even though everything
+# got installed. Download one at a time, retry once, and check node is there.
+export HOMEBREW_DOWNLOAD_CONCURRENCY=1
+brew install node cocoapods || brew install node cocoapods
+command -v node >/dev/null
 
 # Public, build-time analytics config. Set these as secret environment
 # variables on the Xcode Cloud workflow; the app builds without them.
