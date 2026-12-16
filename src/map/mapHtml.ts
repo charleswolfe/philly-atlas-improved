@@ -141,7 +141,7 @@ export function mapHtml(): string {
       map.getSource('shapes').setData({ type: 'FeatureCollection', features: shapes });
       map.getSource('points').setData({
         type: 'FeatureCollection',
-        features: (s.points || []).map((p) => ({ type: 'Feature', properties: { label: p.label, color: p.color || s.accent || null },
+        features: (s.points || []).map((p, i) => ({ type: 'Feature', properties: { i, label: p.label, color: p.color || s.accent || null },
           geometry: { type: 'Point', coordinates: [p.lon, p.lat] } }))
       });
       map.getSource('selected').setData({
@@ -187,7 +187,13 @@ export function mapHtml(): string {
   };
 
   window.resize = () => map.resize();
-  map.on('click', (e) => post({ type: 'press', lat: e.lngLat.lat, lon: e.lngLat.lng }));
+  map.on('click', (e) => {
+    // A tap on (or near) a marker reports which one; anywhere else reports the spot.
+    const r = 12;
+    const hit = map.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], { layers: ['points'] })[0];
+    if (hit) post({ type: 'point', index: hit.properties.i, lat: e.lngLat.lat, lon: e.lngLat.lng });
+    else post({ type: 'press', lat: e.lngLat.lat, lon: e.lngLat.lng });
+  });
   map.on('load', () => post({ type: 'ready' }));
 </script>
 </body>

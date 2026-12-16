@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { AccessibilityInfo, ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -44,16 +44,24 @@ export default function PropertyActivity() {
   const width = useWidthClass();
   const insets = useSafeAreaInsets();
   const [kind, setKind] = useState<Kind>('deeds');
+  /** Key of the record picked on the map: highlighted in the list and ringed on the map. */
+  const [selected, setSelected] = useState<string | null>(null);
+  const listRef = useRef<FlatList<Item>>(null);
+  const changeKind = (k: Kind) => {
+    setKind(k);
+    setSelected(null);
+  };
 
   const q = useQuery({
     queryKey: ['property-activity', kind],
     queryFn: async ({ signal }): Promise<Item[]> => {
       if (kind === 'deeds') {
         const rows = await recentDeeds(signal);
-        return rows.map((r) => {
+        return rows.map((r, n) => {
           const address = [r.street_address, r.unit_num ? t('Unit {{unit}}', { unit: r.unit_num }) : null].filter(Boolean).join(' ');
           return {
-            key: `${r.document_id}-${r.opa_account_num ?? r.street_address}`,
+            // One deed can list the same property twice, so the position keeps keys unique.
+            key: `${r.document_id}-${r.opa_account_num ?? r.street_address}-${n}`,
             title: address || t('Address not listed'),
             date: r.recording_date,
             detail: [
@@ -89,19 +97,36 @@ export default function PropertyActivity() {
   });
 
   const items = q.data ?? [];
-  const points = items
-    .filter((i) => i.lat != null && i.lon != null)
-    .map((i) => ({ lat: i.lat!, lon: i.lon!, label: i.title }));
+  const mapped = items.map((item, index) => ({ item, index })).filter(({ item }) => item.lat != null && item.lon != null);
+  const points = mapped.map(({ item }) => ({ lat: item.lat!, lon: item.lon!, label: item.title }));
   const latest = items[0]?.date;
+  const selectedItem = selected ? items.find((i) => i.key === selected) : undefined;
+  const highlight = selectedItem?.lat != null && selectedItem.lon != null ? { lat: selectedItem.lat, lon: selectedItem.lon, label: selectedItem.title } : undefined;
+
+  // Tapping a dot on the map highlights its record and scrolls the list to it.
+  const onPointPress = (pointIndex: number) => {
+    const hit = mapped[pointIndex];
+    if (!hit) return;
+    setSelected(hit.item.key);
+    listRef.current?.scrollToIndex({ index: hit.index, viewPosition: 0.1, animated: true });
+    AccessibilityInfo.announceForAccessibility(hit.item.title);
+  };
 
   const list = (
     <FlatList
+      ref={listRef}
       data={items}
+      extraData={selected}
+      // Rows not laid out yet: jump near the estimated spot, then land on the row once it is measured.
+      onScrollToIndexFailed={({ index, averageItemLength }) => {
+        listRef.current?.scrollToOffset({ offset: index * averageItemLength, animated: false });
+        setTimeout(() => listRef.current?.scrollToIndex({ index, viewPosition: 0.1, animated: true }), 100);
+      }}
       keyExtractor={(i) => i.key}
       contentContainerStyle={{ padding: 12, gap: 8, paddingBottom: insets.bottom + 12 }}
       ListHeaderComponent={
         <View style={{ gap: 8, paddingBottom: 4 }}>
-          <Choices options={KINDS.map((k) => ({ ...k, label: t(k.label) }))} value={kind} onChange={setKind} />
+          <Choices options={KINDS.map((k) => ({ ...k, label: t(k.label) }))} value={kind} onChange={changeKind} />
           <T variant="page">
             {kind === 'deeds'
               ? t('Newest recorded deeds in City open data. Documents appear a few weeks after recording. Names are on each property’s Deeds tab.')
@@ -116,21 +141,25 @@ export default function PropertyActivity() {
           ) : null}
         </View>
       }
-      renderItem={({ item: i }) => (
+      renderItem={({ item: i }) => {
+        const active = i.key === selected;
+        return (
         <Pressable
           disabled={!i.target}
           onPress={() => i.target && router.push({ pathname: '/[address]/[topic]', params: { address: i.target, topic: i.topic } })}
           testID="activity-row"
           accessibilityRole="button"
           accessibilityLabel={`${i.title}. ${fmtDate(i.date)}. ${i.detail}`}
-          accessibilityHint={t('Opens this property')}>
-          <Panel>
+          accessibilityHint={t('Opens this property')}
+          accessibilityState={{ selected: active }}>
+          <Panel style={active ? { borderColor: c.primary, borderWidth: 2, backgroundColor: c.surfaceAlt } : undefined}>
             <T style={{ fontWeight: '700', color: i.target ? c.link : c.text }}>{i.title}</T>
             <T variant="caption">{fmtDate(i.date)}</T>
             {i.detail ? <T numberOfLines={2}>{i.detail}</T> : null}
           </Panel>
         </Pressable>
-      )}
+        );
+      }}
     />
   );
 
@@ -141,7 +170,7 @@ export default function PropertyActivity() {
       {width === 'compact' ? (
         <>
           <View style={{ height: '32%' }}>
-            <AtlasMap points={points} summary={t('Map of {{count}} recent property records. The same records are listed below.', { count: points.length })} />
+            <AtlasMap points={points} highlight={highlight} onPointPress={onPointPress} summary={t('Map of {{count}} recent property records. The same records are listed below.', { count: points.length })} />
           </View>
           {list}
         </>
@@ -149,7 +178,7 @@ export default function PropertyActivity() {
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <View style={{ width: width === 'expanded' ? 520 : 400 }}>{list}</View>
           <View style={{ flex: 1 }}>
-            <AtlasMap points={points} summary={t('Map of {{count}} recent property records. The same records are listed beside it.', { count: points.length })} />
+            <AtlasMap points={points} highlight={highlight} onPointPress={onPointPress} summary={t('Map of {{count}} recent property records. The same records are listed beside it.', { count: points.length })} />
           </View>
         </View>
       )}

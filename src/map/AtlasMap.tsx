@@ -29,6 +29,8 @@ type Props = MapState & {
   /** What a screen reader hears for the map, e.g. "Map of 1400 JOHN F KENNEDY BLVD with 15 schools". */
   summary?: string;
   onPress?: (lat: number, lon: number) => void;
+  /** A marker was tapped: its index in `points`. Without this, a marker tap counts as a map press. */
+  onPointPress?: (index: number) => void;
   /** Top inset so the map centers below floating UI. */
   paddingTop?: number;
   /** Bottom inset so the map centers above a sheet. */
@@ -39,7 +41,7 @@ type Props = MapState & {
  * MapLibre GL JS running in a WebView, with the City's basemap tiles.
  * Runs in Expo Go; can be swapped for @maplibre/maplibre-react-native in a dev build later.
  */
-export function AtlasMap({ center, points, shapes, highlight, basemap, onPress, paddingTop = 0, paddingBottom = 0, summary }: Props) {
+export function AtlasMap({ center, points, shapes, highlight, basemap, onPress, onPointPress, paddingTop = 0, paddingBottom = 0, summary }: Props) {
   const theme = useTheme();
   const { layer } = useMapLayer();
   const ref = useRef<WebView>(null);
@@ -74,11 +76,13 @@ export function AtlasMap({ center, points, shapes, highlight, basemap, onPress, 
 
   const onMessage = (e: WebViewMessageEvent) => {
     try {
-      const msg = JSON.parse(e.nativeEvent.data) as { type: string; lat?: number; lon?: number };
+      const msg = JSON.parse(e.nativeEvent.data) as { type: string; lat?: number; lon?: number; index?: number };
       if (msg.type === 'ready') {
         ready.current = true;
         ref.current?.injectJavaScript(`window.setState(${latest.current}); true;`);
-      } else if (msg.type === 'press' && msg.lat != null && msg.lon != null) {
+      } else if (msg.type === 'point' && msg.index != null && onPointPress) {
+        onPointPress(msg.index);
+      } else if ((msg.type === 'press' || msg.type === 'point') && msg.lat != null && msg.lon != null) {
         onPress?.(msg.lat, msg.lon);
       }
     } catch {
