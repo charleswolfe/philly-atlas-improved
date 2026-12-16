@@ -14,10 +14,13 @@ step() { printf '\n\033[1m== %s\033[0m\n' "$1"; }
 fail() { printf '\033[31mFAIL: %s\033[0m\n' "$1"; exit 1; }
 
 step "Generate ios/ (expo prebuild) and install pods"
+# Prebuild can replace ios/; keep the Xcode Cloud scripts (the only tracked files there).
+SCRIPTS_BACKUP="$(mktemp -d)"
+[ -d ios/ci_scripts ] && cp -R ios/ci_scripts "$SCRIPTS_BACKUP/"
 EXPO_NO_TELEMETRY=1 npx expo prebuild --platform ios --no-install >/dev/null
+[ -d ios/ci_scripts ] || { [ -d "$SCRIPTS_BACKUP/ci_scripts" ] && cp -R "$SCRIPTS_BACKUP/ci_scripts" ios/; }
 (cd ios && pod install >/dev/null 2>&1) || fail "pod install failed (run it in ios/ to see why)"
 diff -q ios/Podfile.lock ios/Pods/Manifest.lock >/dev/null || fail "Pods are out of sync with Podfile.lock"
-[ -d ios/ci_scripts ] || git checkout -- ios/ci_scripts 2>/dev/null || true
 
 step "Release build for the simulator (JavaScript embedded, as in an archive)"
 LOG="$DERIVED.log"

@@ -50,7 +50,7 @@ Optional PostHog analytics, off in development builds and without a key. Nothing
 
 - `phillyatlas://search?q=1400%20John%20F%20Kennedy%20Blvd` (works with the iOS Shortcuts "Open URL" action)
 - `phillyatlas://1400%20JOHN%20F%20KENNEDY%20BLVD/property` (or an OPA account: `phillyatlas://782273400/zoning`)
-- Map mode: add `?map=full` or `?map=hidden`
+- Map mode: add `?map=full` (details collapsed) or `?map=hidden` (details full screen)
 - Recent zoning permits: `phillyatlas://zoning-permits`; one permit: `phillyatlas://permit/<permit number>`
 - Theme: `phillyatlas://settings?theme=win95&appearance=dark` (`auto`, `atlas`, `material`, `ios`, `win95`; `system`, `light`, `dark`); basemap: `&layer=CityImagery_1928_RPF`
 

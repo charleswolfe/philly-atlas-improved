@@ -1,6 +1,6 @@
 # Store listing
 
-Text is in `fastlane/metadata/en-US/` (App Store) and `fastlane/metadata/android/en-US/` (Play) and is uploaded by the `release` lanes. Replace `charleswolfe/philly-atlas-improved` in `privacy_url.txt` and `support_url.txt` once the repo is public.
+Text is in `fastlane/metadata/en-US/` (App Store) and `fastlane/metadata/android/en-US/` (Play) and is uploaded by the `release` lanes. `privacy_url.txt` and `support_url.txt` point at the GitHub repo, which must be public before submitting.
 
 ## Both stores
 - **Name:** Philly Atlas Improved

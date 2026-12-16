@@ -7,6 +7,7 @@
  * or column fails here even when the app would still render.
  */
 import { ACTIVITY_LABELS, type ActivityType, fetchTopic } from '@/api/topics';
+import { recentAssessmentUpdates, recentDeeds } from '@/api/activity';
 import { propertyAt, resolveProperty, searchProperties, type PropertyRef } from '@/api/search';
 import { TOPICS } from '@/features/topics';
 
@@ -101,5 +102,22 @@ describe('content City Hall is known to have', () => {
   it('voting shows a polling place', async () => {
     const r = await fetchTopic('voting', cityHall);
     expect(text(r.sections)).toMatch(/Polling place/i);
+  });
+});
+
+describe('citywide property activity', () => {
+  it('lists recent deeds that link to a property and leave out names', async () => {
+    const rows = await recentDeeds(undefined, 50);
+    expect(rows.length).toBe(50);
+    expect(rows.filter((r) => r.opa_account_num || r.street_address).length).toBeGreaterThan(40);
+    expect(Object.keys(rows[0])).not.toEqual(expect.arrayContaining(['grantors']));
+    // Open data lags recording by weeks, but not by months.
+    expect(Date.now() - new Date(rows[0].recording_date!).getTime()).toBeLessThan(120 * 86_400_000);
+  });
+
+  it('lists recent assessment updates with OPA accounts', async () => {
+    const rows = await recentAssessmentUpdates(undefined, 20);
+    expect(rows.length).toBe(20);
+    rows.forEach((r) => expect(r.parcel_number).toMatch(/^\d{9}$/));
   });
 });

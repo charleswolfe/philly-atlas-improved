@@ -28,7 +28,7 @@ for (const file of files) {
     const block = new RegExp(`const ${name}[^=]*=\\s*\\{([\\s\\S]*?)\\n\\};`).exec(src);
     if (block) for (const m of block[1].matchAll(/:\s*'((?:[^'\\]|\\.)+)'/g)) keys.add(unescape(m[1]));
   }
-  for (const name of ['MAP_LAYERS', 'DAYS', 'RANGES', 'APPEARANCE']) {
+  for (const name of ['MAP_LAYERS', 'DAYS', 'RANGES', 'APPEARANCE', 'KINDS']) {
     const block = new RegExp(`const ${name}[^=]*=\\s*\\[([\\s\\S]*?)\\]`).exec(src);
     if (block) for (const m of block[1].matchAll(/label: '((?:[^'\\]|\\.)+)'/g)) keys.add(unescape(m[1]));
   }

@@ -1,6 +1,8 @@
 # Opens a phillyatlas:// link. iOS asks "Open in “Philly Atlas Improved”?" for
-# links from outside the app; tap Open (by position: the system alert's text
-# isn't tappable by name).
+# links from outside the app; tap Open. The system alert's buttons aren't
+# tappable by name, so tap by position: first where Open sits on iPhone, then
+# (if the alert is still there) where it sits on iPad. A tap that misses the
+# alert does nothing, since the alert blocks the app behind it.
 appId: com.dataspheresolutions.phillyatlas
 ---
 - openLink: ${LINK}
@@ -9,3 +11,8 @@ appId: com.dataspheresolutions.phillyatlas
       visible: Open in .*
     commands:
       - tapOn: { point: "68%,54%" }
+- runFlow:
+    when:
+      visible: Open in .*
+    commands:
+      - tapOn: { point: "57%,51%" }

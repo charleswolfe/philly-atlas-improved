@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, ScrollView, Share, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AccessibilityInfo, ActivityIndicator, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -16,6 +16,7 @@ import {
   type MapPoint,
   type Shape,
 } from '@/api/topics';
+import { BottomSheet, type Detent, sheetPositions } from '@/components/BottomSheet';
 import { IconButton } from '@/components/IconButton';
 import { SectionView } from '@/components/SectionView';
 import { openProperty } from '@/features/search/SearchBox';
@@ -93,15 +94,23 @@ export default function TopicScreen() {
   const points: MapPoint[] = sections.data?.points ?? NO_POINTS;
   const [highlight, setHighlight] = useState<{ lat: number; lon: number; label: string } | null>(null);
   const shapes: Shape[] = sections.data?.shapes ?? NO_SHAPES;
-  /** Phones: split (map above content), full (map only) or hidden (content only). Tablets: split or full. */
-  const [mapMode, setMapModeState] = useState<'split' | 'full' | 'hidden'>(
-    params.map === 'full' || params.map === 'hidden' ? params.map : 'split',
-  );
-
-  const setMapMode = (mode: 'split' | 'full' | 'hidden') => {
+  /** Tablets: map beside the content, or map only. */
+  const [mapMode, setMapModeState] = useState<'split' | 'full'>(params.map === 'full' ? 'full' : 'split');
+  const setMapMode = (mode: 'split' | 'full') => {
     setMapModeState(mode);
     trackFeature('map_mode_changed', { mode, topic });
   };
+  /** Phones: how far the details sheet is pulled up over the map. ?map=full|hidden still work in links. */
+  const [detent, setDetentState] = useState<Detent>(params.map === 'full' ? 'peek' : params.map === 'hidden' ? 'full' : 'half');
+  const setDetent = useCallback(
+    (d: Detent) => {
+      setDetentState(d);
+      trackFeature('sheet_detent_changed', { detent: d, topic });
+    },
+    [trackFeature, topic],
+  );
+  const { height: windowHeight } = useWindowDimensions();
+  const sheet = sheetPositions(windowHeight, insets.top, insets.bottom);
   const setTopic = (t: Topic) => {
     setHighlight(null);
     router.setParams({ topic: t });
@@ -128,7 +137,7 @@ export default function TopicScreen() {
   const header = (
     <View style={[{ gap: 10 }, theme.style === 'win95' ? [{ backgroundColor: c.surface, padding: 8 }, bevel(theme)] : null]}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1, minWidth: width === 'compact' ? '100%' : 200 }}>
+        <View style={{ flex: 1, minWidth: '100%' }}>
           <T variant="heading" accessibilityRole="header" numberOfLines={2}>
             {p ? p.address : params.address}
           </T>
@@ -215,7 +224,8 @@ export default function TopicScreen() {
             highlighted={highlight ? `${highlight.lat},${highlight.lon}` : null}
             onHighlight={(pt) => {
               setHighlight(pt);
-              if (mapMode === 'hidden') setMapModeState('split');
+              // Show the map so the highlighted place is visible.
+              if (width === 'compact' && detent === 'full') setDetentState('half');
               trackFeature('result_highlighted', { topic });
             }}
           />
@@ -230,26 +240,21 @@ export default function TopicScreen() {
         </T>
   );
 
+  // Tablets only; on phones the details sheet does this.
   const mapToggle =
-    mapMode === 'full' ? (
+    width === 'compact' ? null : mapMode === 'full' ? (
       <IconButton glyph="⤡" label={t('Show details')} onPress={() => setMapMode('split')} />
-    ) : mapMode === 'hidden' ? (
-      <IconButton glyph="◫" label={t('Show map')} onPress={() => setMapMode('split')} />
     ) : (
-      <>
-        {width === 'compact' ? <IconButton glyph="▤" label={t('Hide map')} onPress={() => setMapMode('hidden')} /> : null}
-        <IconButton glyph="⤢" label={t('Full-screen map')} onPress={() => setMapMode('full')} />
-      </>
+      <IconButton glyph="⤢" label={t('Full-screen map')} onPress={() => setMapMode('full')} />
     );
 
   const toolbar = (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       <IconButton glyph="‹" label={t('Back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <View style={{ flex: 1 }} />
-      {mapMode !== 'hidden' ? <LayerPickerButton /> : null}
+      <LayerPickerButton />
       {mapToggle}
       <IconButton glyph="⌕" label={t('New search')} onPress={() => router.dismissTo('/')} />
-      <IconButton glyph="⚙︎" label={t('Settings')} onPress={() => router.push('/settings')} />
     </View>
   );
 
@@ -263,10 +268,10 @@ export default function TopicScreen() {
         .filter(Boolean)
         .join('. ')
     : t('Map');
-  const map = <AtlasMap basemap={topic === 'deeds' ? 'dor' : undefined} summary={mapSummary} center={p ?? undefined} points={points} shapes={shapes} highlight={highlight ?? undefined} onPress={onMapPress} paddingTop={width === 'compact' ? insets.top + 50 : 0} />;
+  const map = <AtlasMap basemap={topic === 'deeds' ? 'dor' : undefined} summary={mapSummary} center={p ?? undefined} points={points} shapes={shapes} highlight={highlight ?? undefined} onPress={onMapPress} paddingTop={width === 'compact' ? insets.top + 50 : 0} paddingBottom={width === 'compact' ? windowHeight - sheet[detent === 'full' ? 'half' : detent] : 0} />;
 
-  // Full-screen map (any width): map only, with a slim address bar at the bottom.
-  if (mapMode === 'full') {
+  // Tablets, full-screen map: map only, with a slim address bar at the bottom.
+  if (mapMode === 'full' && width !== 'compact') {
     return (
       <View style={{ flex: 1, backgroundColor: c.background }}>
         {map}
@@ -305,26 +310,17 @@ export default function TopicScreen() {
     );
   }
 
-  // Phones: map on top, content below (or content only when the map is hidden).
+  // Phones: full-screen map with the details in a sheet over it.
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      {mapMode === 'hidden' ? (
-        <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: 6 }}>{toolbar}</View>
-      ) : (
-        <View style={{ height: '40%' }}>
-          {map}
-          <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 6, left: 12, right: 12 }}>
-            {toolbar}
-          </View>
-        </View>
-      )}
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: insets.bottom + 12 }}>
-        {header}
+      <View style={StyleSheet.absoluteFill}>{map}</View>
+      <View pointerEvents="box-none" style={{ position: 'absolute', top: insets.top + 6, left: insets.left + 12, right: insets.right + 12 }}>
+        {toolbar}
+      </View>
+      <BottomSheet detent={detent} onDetentChange={setDetent} header={header}>
         {body}
         {footer}
-      </ScrollView>
+      </BottomSheet>
     </View>
   );
 }

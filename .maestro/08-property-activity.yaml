@@ -1,0 +1,24 @@
+# Citywide recent property activity lists records that open the property page.
+appId: com.dataspheresolutions.phillyatlas
+name: Recent property activity
+---
+- launchApp:
+    clearState: true
+- tapOn: Recent property activity
+- extendedWaitUntil:
+    visible: { id: activity-row }
+    timeout: 30000
+- assertNotVisible: { id: activity-error }
+- tapOn: { id: activity-row, index: 0 }
+- extendedWaitUntil:
+    visible: { id: topic-loaded-deeds }
+    timeout: 45000
+- tapOn: Back
+- tapOn: Assessment updates
+- extendedWaitUntil:
+    visible: { id: activity-row }
+    timeout: 30000
+- tapOn: { id: activity-row, index: 0 }
+- extendedWaitUntil:
+    visible: { id: topic-loaded-property }
+    timeout: 45000

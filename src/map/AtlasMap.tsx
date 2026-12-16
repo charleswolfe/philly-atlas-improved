@@ -31,13 +31,15 @@ type Props = MapState & {
   onPress?: (lat: number, lon: number) => void;
   /** Top inset so the map centers below floating UI. */
   paddingTop?: number;
+  /** Bottom inset so the map centers above a sheet. */
+  paddingBottom?: number;
 };
 
 /**
  * MapLibre GL JS running in a WebView, with the City's basemap tiles.
  * Runs in Expo Go; can be swapped for @maplibre/maplibre-react-native in a dev build later.
  */
-export function AtlasMap({ center, points, shapes, highlight, basemap, onPress, paddingTop = 0, summary }: Props) {
+export function AtlasMap({ center, points, shapes, highlight, basemap, onPress, paddingTop = 0, paddingBottom = 0, summary }: Props) {
   const theme = useTheme();
   const { layer } = useMapLayer();
   const ref = useRef<WebView>(null);
@@ -61,6 +63,7 @@ export function AtlasMap({ center, points, shapes, highlight, basemap, onPress, 
     layer,
     accent: theme.colors.primary,
     paddingTop,
+    paddingBottom,
   });
   const latest = useRef(state);
 

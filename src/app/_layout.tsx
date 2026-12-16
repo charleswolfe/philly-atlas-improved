@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AnalyticsProvider } from '@/analytics/AnalyticsProvider';
 import { loadLanguagePreference } from '@/i18n';
@@ -44,6 +45,7 @@ function ThemedStack() {
         <Stack.Screen name="index" options={{ headerShown: false, title: t('Map') }} />
         <Stack.Screen name="search" options={{ headerShown: false }} />
         <Stack.Screen name="[address]/[topic]" options={{ headerShown: false }} />
+        <Stack.Screen name="property-activity" options={{ title: t('Recent Property Activity') }} />
         <Stack.Screen name="zoning-permits" options={{ title: t('Recent Zoning Permits') }} />
         <Stack.Screen name="permit/[id]" options={{ title: t('Permit') }} />
         <Stack.Screen name="settings" options={{ title: t('Settings') }} />
@@ -61,7 +63,8 @@ export default function RootLayout() {
   // Fonts are only used by the Atlas theme; render immediately and let text reflow once loaded.
   useFonts({ OpenSans_400Regular, OpenSans_600SemiBold, OpenSans_700Bold, Montserrat_700Bold });
   return (
-    // Share-sheet text arrives through this provider; it must wrap everything else.
+    <GestureHandlerRootView style={{ flex: 1 }}>
+    {/* Share-sheet text arrives through this provider; it must wrap everything else. */}
     <ShareIntentProvider>
     <PersistQueryClientProvider
       client={queryClient}
@@ -82,5 +85,6 @@ export default function RootLayout() {
       </ThemeProvider>
     </PersistQueryClientProvider>
     </ShareIntentProvider>
+    </GestureHandlerRootView>
   );
 }

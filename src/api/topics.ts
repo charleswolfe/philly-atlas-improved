@@ -87,7 +87,10 @@ const money = (n: unknown) =>
 const date = (v: unknown) => {
   if (!v) return null;
   const d = new Date(String(v));
-  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleDateString(currentLocale(), { timeZone: 'America/New_York' });
+  if (Number.isNaN(d.getTime())) return String(v);
+  // City data uses 1899-12-30 (and similar) as "no date".
+  if (d.getUTCFullYear() < 1900) return null;
+  return d.toLocaleDateString(currentLocale(), { timeZone: 'America/New_York' });
 };
 const num = (n: unknown, unit = '') =>
   n === null || n === undefined || n === '' ? null : `${Number(n).toLocaleString(currentLocale())}${unit}`;

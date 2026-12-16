@@ -5,7 +5,8 @@ Goal: everything in the app works with VoiceOver/TalkBack, large text, switch an
 ## Blind and low-vision users (VoiceOver, TalkBack)
 
 - **The map is optional.** Every fact shown on the map is also in the lists. Screen readers hear a one-line summary of the map ("Map of 1400 JOHN F KENNEDY BLVD and 15 nearby places. The same information is in the list.") instead of the web view's internals.
-- **Labels:** every icon button has a spoken label (Back, Map layers, Full-screen map, Hide map, New search, Settings). Glyphs are not read.
+- **Labels:** every icon button has a spoken label (Back, Map layers, New search, Settings; Full-screen map on tablets). Glyphs are not read.
+- **Details sheet (phones):** the sheet's handle is an adjustable control named "Details panel". With VoiceOver or TalkBack, swipe up or down on it to move between collapsed, half and full screen; its value says which. With Reduce Motion on, the sheet jumps instead of sliding.
 - **Fields are read as one item:** "Owners: CITY OF PHILA" instead of two separate stops.
 - **List rows are read as one item** ("12/6/2026. Location: 1424 S PENN SQ. Type: Information Request"), with a hint for what tapping does (opens a page, opens a property, shows it on the map).
 - **Headings:** the address and every section title are headings, so rotor / heading navigation jumps between sections.

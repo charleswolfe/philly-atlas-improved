@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
@@ -18,6 +18,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 export default function Home() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
   const theme = useTheme();
   const width = useWidthClass();
   const { trackFeature } = useAnalytics();
@@ -61,19 +62,30 @@ export default function Home() {
       </View>
       <View
         pointerEvents="box-none"
-        style={{ position: 'absolute', left: insets.left + 12, bottom: insets.bottom + 16 }}>
-        <Button
-          label={t('Recent zoning permits')}
-          onPress={() => {
-            trackFeature('zoning_permits_opened', { from: 'home' });
-            router.push('/zoning-permits');
-          }}
-        />
+        // Centered and clear of the map's attribution (bottom-left) and zoom buttons (bottom-right).
+        style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 28, alignItems: 'center' }}>
+        <View style={{ width: Math.min(320, windowWidth - insets.left - insets.right - 2 * 68), gap: 8 }}>
+          <Button
+            label={t('Recent property activity')}
+            onPress={() => {
+              trackFeature('property_activity_opened', { from: 'home' });
+              router.push('/property-activity');
+            }}
+          />
+          <Button
+            label={t('Recent zoning permits')}
+            onPress={() => {
+              trackFeature('zoning_permits_opened', { from: 'home' });
+              router.push('/zoning-permits');
+            }}
+          />
+        </View>
       </View>
       {busy || miss ? (
         <View
           pointerEvents="none"
-          style={{ position: 'absolute', bottom: insets.bottom + 24, alignSelf: 'center', backgroundColor: theme.colors.surface, padding: 10, borderRadius: theme.radius }}>
+          // Above the two buttons.
+          style={{ position: 'absolute', bottom: insets.bottom + 140, alignSelf: 'center', backgroundColor: theme.colors.surface, padding: 10, borderRadius: theme.radius }}>
           {busy ? <ActivityIndicator color={theme.colors.primary} /> : <T>{t('No property found there. Tap closer to a building.')}</T>}
         </View>
       ) : null}

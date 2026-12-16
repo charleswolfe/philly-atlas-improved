@@ -98,9 +98,11 @@ export function mapHtml(): string {
   let lastCenter = null;
   let lastShapesKey = null;
   let lastHighlight = null;
+  let lastPadKey = null;
   const bboxOf = (features) => {
     let b = null;
     const walk = (c) => {
+      if (!Array.isArray(c)) return; // e.g. a GeometryCollection has no coordinates
       if (typeof c[0] === 'number') {
         if (!b) b = [c[0], c[1], c[0], c[1]];
         b = [Math.min(b[0], c[0]), Math.min(b[1], c[1]), Math.max(b[2], c[0]), Math.max(b[3], c[1])];
@@ -146,7 +148,11 @@ export function mapHtml(): string {
         type: 'FeatureCollection',
         features: s.center ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [s.center.lon, s.center.lat] } }] : []
       });
-      const padding = { top: (s.paddingTop || 0) + 30, bottom: 30, left: 30, right: 30 };
+      const padding = { top: (s.paddingTop || 0) + 30, bottom: (s.paddingBottom || 0) + 30, left: 30, right: 30 };
+      // The sheet over the map moved: keep the same spot centered in what is still visible.
+      const padKey = padding.top + ',' + padding.bottom;
+      if (lastPadKey !== null && padKey !== lastPadKey) map.easeTo({ padding, duration: s.reduceMotion ? 0 : 300 });
+      lastPadKey = padKey;
       map.getSource('highlight').setData({ type: 'FeatureCollection', features: s.highlight
         ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [s.highlight.lon, s.highlight.lat] } }] : [] });
       const hKey = s.highlight ? s.highlight.lat + ',' + s.highlight.lon : null;
