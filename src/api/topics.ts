@@ -235,6 +235,13 @@ async function condos(p: PropertyRef, signal?: AbortSignal): Promise<Section[]> 
   ];
 }
 
+/**
+ * A recorded document on the Department of Records site (PhilaDox), the link atlas.phila.gov uses.
+ * The site shows its disclaimer first; free copies are watermarked. Empty when there's no ID.
+ */
+export const deedDocumentUrl = (documentId: string) =>
+  documentId ? `https://epayss.phila-records.com/web/web/integration/document?DocumentNumberId=${encodeURIComponent(documentId)}` : '';
+
 async function deeds(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
   const [parcels, docs, parcelShape, regmaps] = await Promise.all([
     cartoQuery<Record<string, string | number | null>>(
@@ -299,6 +306,7 @@ async function deeds(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult>
       { key: 'unit', label: t('Unit #') },
     ],
     rows: docs.map((d) => ({
+      _href: deedDocumentUrl(str(d.document_id)),
       id: str(d.document_id),
       date: date(d.display_date) ?? '',
       type: str(d.document_type),

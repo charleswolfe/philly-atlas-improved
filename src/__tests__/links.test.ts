@@ -1,4 +1,4 @@
-import { liDetailUrl, liWhere, taxCenterUrl } from '@/api/topics';
+import { deedDocumentUrl, liDetailUrl, liWhere, taxCenterUrl } from '@/api/topics';
 
 describe('liDetailUrl', () => {
   it('builds the L&I Property History links Atlas uses', () => {
@@ -33,5 +33,15 @@ describe('liWhere', () => {
 describe('taxCenterUrl', () => {
   it('opens the property on the Philadelphia Tax Center, not the empty search', () => {
     expect(taxCenterUrl('782273400')).toBe('https://tax-services.phila.gov/TAP/EWebServices/realestate/search/782273400');
+  });
+});
+
+describe('deedDocumentUrl', () => {
+  it('links a recorded document to the Department of Records site', () => {
+    expect(deedDocumentUrl('54114448')).toBe('https://epayss.phila-records.com/web/web/integration/document?DocumentNumberId=54114448');
+  });
+
+  it('returns no link without an ID', () => {
+    expect(deedDocumentUrl('')).toBe('');
   });
 });
