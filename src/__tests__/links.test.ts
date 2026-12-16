@@ -1,4 +1,4 @@
-import { liDetailUrl } from '@/api/topics';
+import { liDetailUrl, liWhere } from '@/api/topics';
 
 describe('liDetailUrl', () => {
   it('builds the L&I Property History links Atlas uses', () => {
@@ -15,5 +15,17 @@ describe('liDetailUrl', () => {
 
   it('returns no link without an ID', () => {
     expect(liDetailUrl('case', '1400 JOHN F KENNEDY BLVD', '')).toBe('');
+  });
+});
+
+describe('liWhere', () => {
+  it('matches L&I records by OPA account or street address (older records keep a former account)', () => {
+    expect(liWhere({ account: '782273400', address: '1400 JOHN F KENNEDY BLVD' })).toBe(
+      "(opa_account_num = '782273400' OR address = '1400 JOHN F KENNEDY BLVD')",
+    );
+  });
+
+  it('escapes quotes in the address', () => {
+    expect(liWhere({ account: '782273400', address: "1400 O'BRIEN ST" })).toContain("address = '1400 O''BRIEN ST'");
   });
 });

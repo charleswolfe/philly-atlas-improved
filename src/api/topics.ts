@@ -110,6 +110,15 @@ async function parcelShapes(p: PropertyRef, signal?: AbortSignal): Promise<Shape
 
 const L_AND_I_HISTORY = 'https://li.phila.gov/property-history';
 
+/**
+ * WHERE clause for L&I tables (permits, cases, violations, appeals, licenses). Like atlas.phila.gov,
+ * match the OPA account or the street address: L&I keeps older records under the account a property
+ * had before OPA renumbered it, so the account alone misses them.
+ */
+export function liWhere(p: Pick<PropertyRef, 'account' | 'address'>): string {
+  return `(opa_account_num = ${sqlString(p.account)} OR address = ${sqlString(p.address)})`;
+}
+
 /** permit types in the L&I permits table that are zoning permits */
 export const ZONING_PERMIT_TYPES = `'Zoning', 'ZP_ZON/USE', 'ZP_ZONING'`;
 
@@ -333,7 +342,7 @@ export function liDetailUrl(kind: 'permit' | 'certification' | 'case' | 'appeal'
 }
 
 async function li(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
-  const acct = sqlString(p.account);
+  const where = liWhere(p);
   const q = <T>(sql: string) => cartoQuery<T & Record<string, string>>(sql, signal);
   type Bldg = { bin: string; building_name: string | null; address: string | null; approx_hgt: number | null; square_ft: number | null };
   const [buildings, certs, permits, inspections, violations, appeals, licenses] = await Promise.all([
@@ -341,16 +350,16 @@ async function li(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
     q(`SELECT buildingcerttype, inspectiondate, inspectionresult, expirationdate, bin, address FROM building_certs
        WHERE address = ${sqlString(p.address)} ORDER BY inspectiondate DESC LIMIT 50`),
     q(`SELECT permitissuedate, permitnumber, permitdescription, typeofwork, status, address, unit_num FROM permits
-       WHERE opa_account_num = ${acct} ORDER BY permitissuedate DESC LIMIT 100`),
+       WHERE ${where} ORDER BY permitissuedate DESC LIMIT 100`),
     q(`SELECT investigationcompleted, casenumber, investigationtype, investigationstatus, address, unit_num FROM case_investigations
-       WHERE opa_account_num = ${acct} ORDER BY investigationcompleted DESC NULLS LAST LIMIT 100`),
+       WHERE ${where} ORDER BY investigationcompleted DESC NULLS LAST LIMIT 100`),
     q(`SELECT violationdate, violationnumber, violationcodetitle, violationstatus, casenumber, address, unit_num FROM violations
-       WHERE opa_account_num = ${acct} ORDER BY violationdate DESC LIMIT 100`),
+       WHERE ${where} ORDER BY violationdate DESC LIMIT 100`),
     q(`SELECT createddate, appealnumber, appealgrounds, appealtype, appealstatus, address, unit_num FROM appeals
-       WHERE opa_account_num = ${acct} AND applicationtype NOT IN ('RB_ZBA', 'Zoning Board of Adjustment')
+       WHERE ${where} AND applicationtype NOT IN ('RB_ZBA', 'Zoning Board of Adjustment')
        ORDER BY createddate DESC LIMIT 100`),
     q(`SELECT initialissuedate, licensenum, business_name, licensetype, licensestatus, address, unit_num FROM business_licenses
-       WHERE opa_account_num = ${acct} ORDER BY initialissuedate DESC LIMIT 100`),
+       WHERE ${where} ORDER BY initialissuedate DESC LIMIT 100`),
   ]);
   const history = [{ label: t('See all at L&I Property History'), href: L_AND_I_HISTORY }];
   const rowAddress = (r: Record<string, string>) => (str(r.unit_num) ? `${str(r.address)} Unit ${str(r.unit_num)}` : str(r.address)) || p.address;
@@ -474,7 +483,7 @@ async function zoning(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult
     arcgisNear<Rco>('Zoning_RCO', p.lon, p.lat, {}, signal),
     cartoQuery<Record<string, string>>(
       `SELECT createddate, appealnumber, appealgrounds, scheduleddate, appealstatus, decision FROM appeals
-       WHERE opa_account_num = ${sqlString(p.account)} AND applicationtype IN ('RB_ZBA', 'Zoning Board of Adjustment')
+       WHERE ${liWhere(p)} AND applicationtype IN ('RB_ZBA', 'Zoning Board of Adjustment')
        ORDER BY createddate DESC LIMIT 100`,
       signal,
     ),
@@ -482,7 +491,7 @@ async function zoning(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult
     parcelShapes(p, signal),
     cartoQuery<Record<string, string>>(
       `SELECT permitissuedate, permitnumber, approvedscopeofwork, typeofwork, status FROM permits
-       WHERE opa_account_num = ${sqlString(p.account)} AND permittype IN (${ZONING_PERMIT_TYPES})
+       WHERE ${liWhere(p)} AND permittype IN (${ZONING_PERMIT_TYPES})
        ORDER BY permitissuedate DESC NULLS LAST LIMIT 100`,
       signal,
     ),
