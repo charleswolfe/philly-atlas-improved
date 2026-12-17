@@ -1,4 +1,4 @@
-import { deedDocumentUrl, liDetailUrl, liWhere, taxCenterUrl } from '@/api/topics';
+import { deedDocumentUrl, liDetailUrl, liHistoryUrl, liWhere, taxCenterUrl } from '@/api/topics';
 
 describe('liDetailUrl', () => {
   it('builds the L&I Property History links Atlas uses', () => {
@@ -15,6 +15,18 @@ describe('liDetailUrl', () => {
 
   it('returns no link without an ID', () => {
     expect(liDetailUrl('case', '1400 JOHN F KENNEDY BLVD', '')).toBe('');
+  });
+});
+
+describe('liHistoryUrl', () => {
+  it('opens L&I Property History already searched for the address', () => {
+    expect(liHistoryUrl('1400 JOHN F KENNEDY BLVD')).toBe('https://li.phila.gov/property-history/search?address=1400%20JOHN%20F%20KENNEDY%20BLVD');
+    expect(liHistoryUrl(" 1400 O'BRIEN ST ")).toBe("https://li.phila.gov/property-history/search?address=1400%20O'BRIEN%20ST");
+  });
+
+  it('falls back to the search page without an address', () => {
+    expect(liHistoryUrl('')).toBe('https://li.phila.gov/property-history');
+    expect(liHistoryUrl(null)).toBe('https://li.phila.gov/property-history');
   });
 });
 

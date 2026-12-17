@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { currentLocale } from '@/i18n';
 
 import { getPermit, type ZoningPermit } from '@/api/permits';
-import { liDetailUrl } from '@/api/topics';
+import { liDetailUrl, liHistoryUrl } from '@/api/topics';
 import { AtlasMap } from '@/map/AtlasMap';
 import { Button, FieldRow, LinkText, Panel, T } from '@/theme/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -77,7 +77,7 @@ export default function PermitScreen() {
               {clean(p.council_district) ? <FieldRow label={t('Council District')} value={p.council_district} /> : null}
               <FieldRow label={t('Applicant Type')} value={p.applicanttype} />
               <FieldRow label={t('Contractor')} value={p.contractorname} />
-              <LinkText href={liDetailUrl('permit', clean(p.address) ?? '', p.permitnumber) || 'https://li.phila.gov/property-history'}>
+              <LinkText href={liDetailUrl('permit', clean(p.address) ?? '', p.permitnumber) || liHistoryUrl(clean(p.address))}>
                 {t('View on L&I Property History')}
               </LinkText>
             </Panel>

@@ -1,0 +1,22 @@
+# "See all at L&I Property History" opens L&I's site already searched for the property
+# (City Hall's owner and permit count show), not an empty search box.
+appId: com.dataspheresolutions.phillyatlas
+name: L&I Property History link
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Search for an address, OPA account, or DOR number
+    timeout: 30000
+- runFlow: { file: subflows/open-link.yaml, env: { LINK: "phillyatlas://782273400/li" } }
+- extendedWaitUntil:
+    visible: { id: topic-loaded-li }
+    timeout: 45000
+- scrollUntilVisible:
+    element: See all at L&I Property History
+    timeout: 30000
+- tapOn: See all at L&I Property History
+- extendedWaitUntil:
+    visible: ".*Permits for this property.*"
+    timeout: 45000
+- assertVisible: ".*DEPT OF PUBLIC PROP.*"

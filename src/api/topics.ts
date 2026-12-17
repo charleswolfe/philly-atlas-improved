@@ -108,7 +108,14 @@ async function parcelShapes(p: PropertyRef, signal?: AbortSignal): Promise<Shape
   return rows.map((r) => ({ geometry: JSON.parse(r.geojson) as GeoJSONGeometry, kind: 'parcel', label: r.mapreg ?? undefined }));
 }
 
-const L_AND_I_HISTORY = 'https://li.phila.gov/property-history';
+/**
+ * L&I Property History search for one address, so the user lands on its records instead of an empty
+ * search box. Falls back to the search page when there's no address.
+ */
+export const liHistoryUrl = (address: string | null | undefined) =>
+  address?.trim()
+    ? `https://li.phila.gov/property-history/search?address=${encodeURIComponent(address.trim())}`
+    : 'https://li.phila.gov/property-history';
 
 /**
  * WHERE clause for L&I tables (permits, cases, violations, appeals, licenses). Like atlas.phila.gov,
@@ -442,7 +449,7 @@ async function li(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult> {
     q(`SELECT initialissuedate, licensenum, business_name, licensetype, licensestatus, address, unit_num FROM business_licenses
        WHERE ${where} ORDER BY initialissuedate DESC LIMIT 100`),
   ]);
-  const history = [{ label: t('See all at L&I Property History'), href: L_AND_I_HISTORY }];
+  const history = [{ label: t('See all at L&I Property History'), href: liHistoryUrl(p.address) }];
   const rowAddress = (r: Record<string, string>) => (str(r.unit_num) ? `${str(r.address)} Unit ${str(r.unit_num)}` : str(r.address)) || p.address;
   const buildingSection: Section = {
     kind: 'records',
@@ -646,7 +653,7 @@ async function zoning(p: PropertyRef, signal?: AbortSignal): Promise<TopicResult
         ...(str(z.permitnumber) ? { _permit: str(z.permitnumber) } : {}),
       })),
       empty: t('No zoning permits found.'),
-      links: [{ label: t('See all permits at L&I Property History'), href: L_AND_I_HISTORY }],
+      links: [{ label: t('See all permits at L&I Property History'), href: liHistoryUrl(p.address) }],
     },
     {
       kind: 'records',
