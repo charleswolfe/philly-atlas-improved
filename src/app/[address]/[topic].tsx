@@ -131,7 +131,9 @@ export default function TopicScreen() {
       message: `${p.address} – Philly Atlas Improved\nphillyatlas://${encodeURIComponent(p.address)}/${topic}`,
     }).catch(() => {});
   };
-  // Atlas's street view (Cyclomedia) needs a City login; Google Street View is public.
+  // Google Street View, not Atlas's Cyclomedia imagery: Atlas shows Cyclomedia under the City's own
+  // license, and Cyclomedia's API terms don't allow other apps to show it to the public without its
+  // written approval (https://developer.cyclomedia.com/terms/, sections 1.1 and 3).
   const streetView = () => {
     if (!p) return;
     trackFeature('street_view_opened', { topic });
