@@ -14,6 +14,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { AnalyticsProvider } from '@/analytics/AnalyticsProvider';
 import { loadLanguagePreference } from '@/i18n';
+import { LaunchOverlay } from '@/components/LaunchOverlay';
 import { IntentHandlers } from '@/features/IntentHandlers';
 import { AlertHandlers } from '@/features/watch/AlertHandlers';
 import { watchConnectivity } from '@/lib/network';
@@ -90,6 +91,8 @@ export default function RootLayout() {
         </MapLayerProvider>
       </ThemeProvider>
     </PersistQueryClientProvider>
+    {/* Last, so it covers everything while the app starts. */}
+    <LaunchOverlay />
     </ShareIntentProvider>
     </GestureHandlerRootView>
   );

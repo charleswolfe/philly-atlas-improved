@@ -35,7 +35,8 @@ Goal: everything in the app works with VoiceOver/TalkBack, large text, switch an
 
 ## Motion and vestibular
 
-- With **Reduce Motion** on, the map jumps instead of flying and panning.
+- With **Reduce Motion** on, the map jumps instead of flying and panning, and the launch screen skips its rings.
+- The animated launch screen never blocks touches and is hidden from VoiceOver and TalkBack.
 
 ## Cognitive
 
