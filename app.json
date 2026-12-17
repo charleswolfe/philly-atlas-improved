@@ -80,6 +80,15 @@
       ],
       "expo-background-task",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Philly Atlas Improved uses your location only when you tap the location button, to look up the property where you are. It goes only to the City's property lookup; the app does not keep it or track you.",
+          "locationAlwaysAndWhenInUsePermission": "Philly Atlas Improved uses your location only when you tap the location button, to look up the property where you are. It goes only to the City's property lookup; the app does not keep it or track you.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {

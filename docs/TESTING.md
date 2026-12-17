@@ -31,7 +31,8 @@ The flows in `.maestro/` drive a Release build on a simulator or emulator with
 (unzipped from its GitHub release; `scripts/android-env.sh` puts it on `PATH`). Screens expose `testID`s for each outcome
 (`topic-loaded-<topic>`, `topic-error`, `topic-not-found`, `permit-row`,
 `permit-loaded`, `permits-error`, `offline-banner`, `offline`, `alerts-panel`,
-`alerts-last-check`, `alerts-result`, `watch-new`), so the flows
+`alerts-last-check`, `alerts-result`, `watch-new`, `near-me`, `near-me-outside`,
+`near-me-none`, `near-me-denied`, `near-me-unavailable`, `map-miss`), so the flows
 don't depend on wording or language.
 
 `10-offline.yaml` turns airplane mode on and off, which Maestro can only do on
@@ -52,6 +53,10 @@ emulator instead of "Check now", find its job number with
 `adb shell dumpsys jobscheduler | grep BackgroundTaskWork`, then run
 `adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler com.dataspheresolutions.phillyatlas <number>`.
 Background tasks don't run on the iOS Simulator; test them on an iPhone.
+
+`12-near-me.yaml` sets the emulator's position (City Hall, then Pittsburgh) and
+its location permission, so it also runs on Android only. On the iOS Simulator,
+set a position with Features → Location and try the 📍 button by hand.
 
 - iOS: `npm run check:ios -- --ui` builds, installs and runs them.
 - Android: install a release build on the emulator, then `npm run test:ui`.

@@ -22,12 +22,19 @@ Data is collected only when analytics is on (production builds with a PostHog ke
 
 No App Tracking Transparency prompt is needed (no tracking).
 
+Precise location (the location button) is read once on tap, sent only to the
+City's Carto service to find the nearest parcel, and not kept by the app or sent
+to us. Apple doesn't count data that is only processed in real time to serve the
+request as collected, so it stays out of the table above. Review this answer if
+location is ever stored, logged or sent to analytics.
+
 ## Google Play "Data safety" answers
 - Data collected: **App activity** (app interactions), **App info and performance** (diagnostics), **Approximate location** (derived from IP). Not shared with third parties; processed by a service provider (PostHog).
 - Data is not linked to identity; collection is optional (Settings → Privacy); data is encrypted in transit; users can't request deletion because no identifiable data is held.
+- **Precise location** (location button): declare as collected, **processed ephemerally**, for **App functionality**, optional, not shared. It is sent to the City's data service only when the user taps the button, and not stored.
 
 ## Review notes (paste into App Review / Play notes)
-> No login is required. To test, search for **1400 John F Kennedy Blvd** (Philadelphia City Hall), or OPA account **782273400**. The Shortcuts action "Look Up Philly Property" opens the same lookup. The app displays City of Philadelphia open data and is not affiliated with the City.
+> No login is required. To test, search for **1400 John F Kennedy Blvd** (Philadelphia City Hall), or OPA account **782273400**. The Shortcuts action "Look Up Philly Property" opens the same lookup. The location button (📍, top of the map) asks for location only when tapped and opens the property where you are; it covers Philadelphia only, so outside the city it says so. Saved-property alerts are off until turned on in Settings and use only local notifications. The app displays City of Philadelphia open data and is not affiliated with the City.
 
 ## Export compliance
 Uses only standard HTTPS; `ITSAppUsesNonExemptEncryption` is set to `false` in `app.json`.

@@ -9,7 +9,7 @@ export const PRIVACY_CONTACT_URL = 'https://github.com/charleswolfe/philly-atlas
 export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
     title: 'Summary',
-    body: 'Philly Atlas Improved is a free, open-source app from Datasphere Solutions for looking up public information about Philadelphia properties. It has no accounts. It does not use your location, show ads, or sell or share personal information. Anonymous usage analytics can be turned off in Settings.',
+    body: 'Philly Atlas Improved is a free, open-source app from Datasphere Solutions for looking up public information about Philadelphia properties. It has no accounts. It uses your location only when you tap the location button, and it does not show ads or sell or share personal information. Anonymous usage analytics can be turned off in Settings.',
   },
   {
     title: 'Information stored only on your device',
@@ -18,6 +18,10 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
     title: 'Public data services the app contacts',
     body: 'To show property information, the app requests public data directly from City of Philadelphia services (Carto and ArcGIS Online), and loads its map library from unpkg.com. Like any website, these services receive your IP address and what was requested, including the address or account number you looked up. Their own privacy policies apply. Rent benchmarks come from HUD data that is built into the app, so viewing them sends no request.',
+  },
+  {
+    title: 'Your location',
+    body: 'The app asks for your location only when you tap the location button on the map, and only while you are using the app (never in the background). It reads your position once and sends it only to the City\'s public property data service (Carto) to find the nearest property, the same request the app makes when you tap the map. The app does not store your location, and it is never sent to us or to analytics. You can turn location access off at any time in your phone\'s settings.',
   },
   {
     title: 'Alerts for saved properties',

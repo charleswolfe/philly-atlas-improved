@@ -1,0 +1,58 @@
+# "Near me": the location button opens the property where the phone is (City Hall), says so
+# outside Philadelphia, and points to Settings when location is not allowed. Android only:
+# Maestro sets the emulator's position and its permissions there.
+appId: com.dataspheresolutions.phillyatlas
+name: Near me
+---
+- runFlow:
+    when: { platform: Android }
+    commands:
+      # Allowed, standing at City Hall.
+      - setLocation: { latitude: 39.952335, longitude: -75.163789 }
+      - launchApp:
+          clearState: true
+          permissions: { location: allow }
+      - extendedWaitUntil:
+          visible: { id: map }
+          timeout: 20000
+      - tapOn: { id: near-me }
+      - extendedWaitUntil:
+          visible: { id: topic-loaded-property }
+          timeout: 45000
+      - assertVisible: "1400 JOHN F KENNEDY BLVD"
+
+      # Allowed, but in Pittsburgh.
+      - setLocation: { latitude: 40.4406, longitude: -79.9959 }
+      - launchApp
+      - extendedWaitUntil:
+          visible: { id: map }
+          timeout: 20000
+      # A first fix can still be the old one; wait for the new position to reach the app.
+      - extendedWaitUntil:
+          visible: { id: never-shown }
+          optional: true
+          timeout: 3000
+      - tapOn: { id: near-me }
+      - extendedWaitUntil:
+          visible: { id: near-me-outside }
+          timeout: 30000
+
+      # Not allowed: no position is read, and the notice opens Settings.
+      - setLocation: { latitude: 39.952335, longitude: -75.163789 }
+      - launchApp:
+          clearState: true
+          permissions: { location: deny }
+      - extendedWaitUntil:
+          visible: { id: map }
+          timeout: 20000
+      - tapOn: { id: near-me }
+      # Android may still ask once; answer no.
+      - runFlow:
+          when:
+            visible: "Don.t allow"
+          commands:
+            - tapOn: "Don.t allow"
+      - extendedWaitUntil:
+          visible: { id: near-me-denied }
+          timeout: 15000
+      - assertNotVisible: { id: topic-loaded-property }

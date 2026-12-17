@@ -4,12 +4,13 @@ import { bevel, T } from '@/theme/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** Small square button with a text glyph (no icon font needed). */
-export function IconButton({ glyph, label, onPress }: { glyph: string; label: string; onPress: () => void }) {
+export function IconButton({ glyph, label, onPress, testID }: { glyph: string; label: string; onPress: () => void; testID?: string }) {
   const theme = useTheme();
   const c = theme.colors;
   return (
     <Pressable
       onPress={onPress}
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={8}
