@@ -1,0 +1,65 @@
+# Raw captures for the store screenshots, City Hall only. Run from the output folder so each
+# takeScreenshot lands there (see scripts/store-art/README.md):
+#   cd <raw>/<device> && maestro test <repo>/scripts/store-art/capture.yaml
+# Needs a build made with EXPO_PUBLIC_E2E=1 (the alerts scene makes City Hall's newest records
+# count as new). Not part of the UI test suite: it only takes pictures.
+appId: com.dataspheresolutions.phillyatlas
+---
+- launchApp:
+    clearState: true
+    permissions: { all: allow }
+# The animated launch screen, then the map.
+- extendedWaitUntil: { visible: "Search for an address, OPA account, or DOR number", timeout: 30000 }
+- extendedWaitUntil: { visible: { id: never-shown }, optional: true, timeout: 2500 }
+
+# Alerts: save City Hall, turn alerts on, make its newest records new, check.
+- runFlow: { file: ../../.maestro/subflows/open-link.yaml, env: { LINK: "phillyatlas://782273400/property" } }
+- extendedWaitUntil: { visible: { id: topic-loaded-property }, timeout: 45000 }
+- tapOn: Save this property
+- runFlow: { file: ../../.maestro/subflows/open-link.yaml, env: { LINK: "phillyatlas://settings" } }
+- scrollUntilVisible: { element: { id: alerts-panel } }
+- tapOn: Alert me
+- extendedWaitUntil: { visible: { id: alerts-last-check, text: "Last checked.*" }, timeout: 45000 }
+- runFlow: { file: ../../.maestro/subflows/open-link.yaml, env: { LINK: "phillyatlas://settings?e2e=forget-newest" } }
+- scrollUntilVisible: { element: Check now }
+- tapOn: Check now
+- extendedWaitUntil: { visible: { id: alerts-result }, timeout: 45000 }
+# Let the notification banner go away.
+- extendedWaitUntil: { visible: { id: never-shown }, optional: true, timeout: 6000 }
+
+- runFlow: { file: ../../.maestro/subflows/open-link.yaml, env: { LINK: "phillyatlas://782273400/li" } }
+- extendedWaitUntil: { visible: { id: watch-new }, timeout: 45000 }
+- extendedWaitUntil: { visible: { id: never-shown }, optional: true, timeout: 3000 }
+- takeScreenshot: alerts
+- tapOn: Mark as seen
+
+- extendedWaitUntil: { visible: { id: topic-loaded-li }, timeout: 45000 }
+- extendedWaitUntil: { visible: { id: never-shown }, optional: true, timeout: 2000 }
+- takeScreenshot: li
+
+- runFlow: { file: ../../.maestro/subflows/open-link.yaml, env: { LINK: "phillyatlas://782273400/zoning" } }
+- extendedWaitUntil: { visible: { id: topic-loaded-zoning }, timeout: 45000 }
+- extendedWaitUntil: { visible: { id: never-shown }, optional: true, timeout: 3000 }
+- takeScreenshot: zoning
+
+- runFlow: { file: ../../.maestro/subflows/open-link.yaml, env: { LINK: "phillyatlas://782273400/property" } }
+- extendedWaitUntil: { visible: { id: topic-loaded-property }, timeout: 45000 }
+- extendedWaitUntil: { visible: { id: never-shown }, optional: true, timeout: 3000 }
+- takeScreenshot: property
+
+# (Citywide activity lists private addresses: never in marketing images.)
+- runFlow: { file: ../../.maestro/subflows/open-link.yaml, env: { LINK: "phillyatlas://782273400/voting" } }
+- extendedWaitUntil: { visible: { id: topic-loaded-voting }, timeout: 45000 }
+- extendedWaitUntil: { visible: { id: never-shown }, optional: true, timeout: 3000 }
+- takeScreenshot: voting
+
+# Search: back to the map, type City Hall's address, show the suggestion.
+- stopApp
+- launchApp
+- extendedWaitUntil: { visible: "Search for an address, OPA account, or DOR number", timeout: 30000 }
+- extendedWaitUntil: { visible: { id: never-shown }, optional: true, timeout: 2500 }
+- tapOn: Search for an address, OPA account, or DOR number
+- inputText: 1400 John F
+- extendedWaitUntil: { visible: ".*782273400.*", timeout: 30000 }
+- extendedWaitUntil: { visible: { id: never-shown }, optional: true, timeout: 2500 }
+- takeScreenshot: search

@@ -10,6 +10,9 @@ Text is in `fastlane/metadata/en-US/` (App Store) and `fastlane/metadata/android
 - **Age rating:** 4+ / Everyone. No objectionable content; it shows public records (crime incident types appear as category names only)
 - **Support URL:** GitHub issues. **Privacy policy:** `docs/PRIVACY.md` on GitHub
 
+## Screenshots and art
+Generated from the app (City Hall only) by `scripts/store-art/`: iPhone 6.9" and 6.3", iPhone Duo (outer display; inner needs a manual unfold), iPad 13", Play phone and 10" tablet, the Play feature graphic and text-free key art for Apple featuring. The Fastfile still skips screenshot uploads; turn that on when the images are approved.
+
 ## App Store "App Privacy" answers
 Data is collected only when analytics is on (production builds with a PostHog key):
 
