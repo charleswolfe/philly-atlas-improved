@@ -9,6 +9,7 @@ import { useAnalytics } from '@/analytics/useAnalytics';
 import { classifyQuery, type PropertyRef, searchProperties } from '@/api/search';
 import { DEFAULT_TOPIC } from '@/features/topics';
 import { type RecentItem, useRecent } from '@/storage/recent';
+import { useWatch } from '@/features/watch/useWatch';
 import { useSaved } from '@/storage/saved';
 import { bevel, Field, T } from '@/theme/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -39,6 +40,7 @@ export function SearchBox({ initial = '', autoFocus = false }: { initial?: strin
   const debounced = useDebounced(text.trim(), 300);
   const recent = useRecent();
   const saved = useSaved();
+  const watch = useWatch();
   const { trackFeature } = useAnalytics();
   const online = useIsOnline();
 
@@ -129,7 +131,10 @@ export function SearchBox({ initial = '', autoFocus = false }: { initial?: strin
                 {p.address}
                 {p.unit ? ` · ${t('Unit {{unit}}', { unit: p.unit })}` : ''}
               </T>
-              <T variant="caption">OPA #{p.account}</T>
+              <T variant="caption">
+                OPA #{p.account}
+                {watch?.unseen[p.account]?.length ? ` · ${t('New activity: {{count}}', { count: watch.unseen[p.account].length })}` : ''}
+              </T>
             </Pressable>
           ))}
           {text.trim() && !suggestions.isFetching && suggestions.isSuccess && list.length === 0 ? (

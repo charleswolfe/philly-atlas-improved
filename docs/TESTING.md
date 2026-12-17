@@ -30,11 +30,28 @@ The flows in `.maestro/` drive a Release build on a simulator or emulator with
 [Maestro](https://maestro.dev). Locally it lives in `~/Developer/toolchains/maestro`
 (unzipped from its GitHub release; `scripts/android-env.sh` puts it on `PATH`). Screens expose `testID`s for each outcome
 (`topic-loaded-<topic>`, `topic-error`, `topic-not-found`, `permit-row`,
-`permit-loaded`, `permits-error`, `offline-banner`, `offline`), so the flows
+`permit-loaded`, `permits-error`, `offline-banner`, `offline`, `alerts-panel`,
+`alerts-last-check`, `alerts-result`, `watch-new`), so the flows
 don't depend on wording or language.
 
 `10-offline.yaml` turns airplane mode on and off, which Maestro can only do on
 Android; on iOS that flow does nothing. Check offline behavior on Android.
+
+`11-alerts.yaml` (saved-property alerts) also runs on Android only, and needs a
+build made with `EXPO_PUBLIC_E2E=1`, which enables the test-only link
+`phillyatlas://settings?e2e=forget-newest` so a check finds City Hall's newest
+records as new. Store builds leave it unset, and the link then does nothing:
+
+```bash
+cd android && EXPO_PUBLIC_E2E=1 ./gradlew assembleRelease
+```
+
+Stop an old Gradle daemon first (`./gradlew --stop`): a daemon started without
+the variable keeps its old environment. To run the real background job on the
+emulator instead of "Check now", find its job number with
+`adb shell dumpsys jobscheduler | grep BackgroundTaskWork`, then run
+`adb shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler com.dataspheresolutions.phillyatlas <number>`.
+Background tasks don't run on the iOS Simulator; test them on an iPhone.
 
 - iOS: `npm run check:ios -- --ui` builds, installs and runs them.
 - Android: install a release build on the emulator, then `npm run test:ui`.

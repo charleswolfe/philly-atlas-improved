@@ -28,6 +28,8 @@ import { useWidthClass } from '@/layout/breakpoints';
 import { AtlasMap } from '@/map/AtlasMap';
 import { LayerPickerButton } from '@/map/LayerPicker';
 import { addRecent } from '@/storage/recent';
+import { baselineSaved } from '@/features/watch/alerts';
+import { NewActivity } from '@/features/watch/NewActivity';
 import { useSaved } from '@/storage/saved';
 import { bevel, Button, Choices, Panel, T } from '@/theme/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -155,8 +157,10 @@ export default function TopicScreen() {
             kind="secondary"
             accessibilityLabel={saved.isSaved(p.account) ? t('Remove from saved properties') : t('Save this property')}
             onPress={() => {
-              trackFeature('property_saved_toggled', { saved: !saved.isSaved(p.account) });
-              saved.toggle(p);
+              const saving = !saved.isSaved(p.account);
+              trackFeature('property_saved_toggled', { saved: saving });
+              // With alerts on, record what the property has today so only later records alert.
+              saved.toggle(p).then(() => (saving ? baselineSaved(p.account) : undefined));
             }}
           />
         ) : null}
@@ -242,6 +246,7 @@ export default function TopicScreen() {
   const body = (
     <View style={{ gap: 12 }}>
       {waitingForNetwork(prop) || waitingForNetwork(sections) ? null : <OfflineBanner />}
+      {p ? <NewActivity account={p.account} onOpenTopic={setTopic} /> : null}
       {content}
     </View>
   );

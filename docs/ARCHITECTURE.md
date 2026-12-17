@@ -24,7 +24,7 @@ src/
 ├── analytics/                # PostHog provider, hooks, telemetry (see ANALYTICS.md)
 ├── components/               # shared UI (SectionView, IconButton)
 ├── data/hud-fmr.json         # HUD rents by ZIP, refreshed by scripts/fetch-hud-fmr.mjs
-├── features/                 # feature UI (search box, topic list)
+├── features/                 # feature UI (search box, topic list); watch/ = saved-property alerts
 ├── layout/breakpoints.ts     # compact / medium / expanded width classes
 ├── lib/                      # small helpers
 ├── map/                      # MapLibre GL JS in a WebView, layers, layer picker

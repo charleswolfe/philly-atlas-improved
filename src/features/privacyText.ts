@@ -2,7 +2,7 @@
  * Privacy policy text. Shown in the app (Settings → Privacy policy) and published as docs/PRIVACY.md.
  * After editing, regenerate the Markdown with: node scripts/write-privacy-md.mjs
  */
-export const PRIVACY_EFFECTIVE = 'December 15, 2026';
+export const PRIVACY_EFFECTIVE = 'December 17, 2026';
 
 export const PRIVACY_CONTACT_URL = 'https://github.com/charleswolfe/philly-atlas-improved/issues';
 
@@ -18,6 +18,10 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
     title: 'Public data services the app contacts',
     body: 'To show property information, the app requests public data directly from City of Philadelphia services (Carto and ArcGIS Online), and loads its map library from unpkg.com. Like any website, these services receive your IP address and what was requested, including the address or account number you looked up. Their own privacy policies apply. Rent benchmarks come from HUD data that is built into the app, so viewing them sends no request.',
+  },
+  {
+    title: 'Alerts for saved properties',
+    body: 'Alerts are off until you turn them on in Settings, which asks for permission to send notifications. When they are on, your phone checks the City\'s public data for your saved properties about twice a day in the background, with the same kind of requests the app makes when you open a property. The comparison happens on your device and the notifications are created there. There is no push service, and your saved properties are never sent to us.',
   },
   {
     title: 'Links to other websites',

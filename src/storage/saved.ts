@@ -18,6 +18,9 @@ async function load(): Promise<RecentItem[]> {
   return cache;
 }
 
+/** Saved properties, for code outside React (the background alert check). */
+export const loadSaved = () => load();
+
 async function save(items: RecentItem[]) {
   cache = items;
   listeners.forEach((l) => l(items));

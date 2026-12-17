@@ -1,0 +1,58 @@
+# Saved-property alerts: save City Hall, turn alerts on (stores today's records), make the newest
+# two records count as new (test builds only: EXPO_PUBLIC_E2E=1), check now, then open the
+# notification from the shade and see what's new on the property. Android only: Maestro can
+# grant the notification permission and read the notification shade there.
+appId: com.dataspheresolutions.phillyatlas
+name: Saved-property alerts
+---
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - launchApp:
+          clearState: true
+          permissions: { notifications: allow }
+      # A link sent while the app is still starting is lost on Android.
+      - extendedWaitUntil:
+          visible: { id: map }
+          timeout: 20000
+      - runFlow: { file: subflows/open-link.yaml, env: { LINK: "phillyatlas://782273400/property" } }
+      - extendedWaitUntil:
+          visible: { id: topic-loaded-property }
+          timeout: 45000
+      - tapOn: Save this property
+      - assertVisible: Remove from saved properties
+
+      - runFlow: { file: subflows/open-link.yaml, env: { LINK: "phillyatlas://settings" } }
+      - scrollUntilVisible:
+          element: { id: alerts-panel }
+      - assertNotVisible: { id: alerts-last-check }
+      - tapOn: Alert me
+      # The first check only stores what City Hall has today.
+      - extendedWaitUntil:
+          visible: { id: alerts-last-check, text: "Last checked.*" }
+          timeout: 45000
+
+      - runFlow: { file: subflows/open-link.yaml, env: { LINK: "phillyatlas://settings?e2e=forget-newest" } }
+      - scrollUntilVisible:
+          element: Check now
+      - tapOn: Check now
+      - extendedWaitUntil:
+          visible: { id: alerts-result, text: "Properties with new activity: 1" }
+          timeout: 45000
+
+      # The notification, in the shade.
+      - swipe: { start: "50%,1%", end: "50%,70%" }
+      # Which kinds depends on City Hall's newest records, e.g. "New permits: 2".
+      - extendedWaitUntil:
+          visible: "New (violations|permits|zoning appeals|sales): .*"
+          timeout: 10000
+      - assertVisible: "1400 JOHN F KENNEDY BLVD"
+      - tapOn: "New (violations|permits|zoning appeals|sales): .*"
+
+      # It opens City Hall's matching topic (L&I for permits), which lists what's new.
+      - extendedWaitUntil:
+          visible: { id: watch-new }
+          timeout: 45000
+      - assertVisible: "(Violation|Permit|Zoning appeal|Sale) · .*"
+      - tapOn: Mark as seen
+      - assertNotVisible: { id: watch-new }

@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AnalyticsProvider } from '@/analytics/AnalyticsProvider';
 import { loadLanguagePreference } from '@/i18n';
 import { IntentHandlers } from '@/features/IntentHandlers';
+import { AlertHandlers } from '@/features/watch/AlertHandlers';
 import { watchConnectivity } from '@/lib/network';
 import { MapLayerProvider } from '@/map/layers';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -83,6 +84,7 @@ export default function RootLayout() {
         <MapLayerProvider>
           <AnalyticsProvider>
             <IntentHandlers />
+            <AlertHandlers />
             <ThemedStack />
           </AnalyticsProvider>
         </MapLayerProvider>

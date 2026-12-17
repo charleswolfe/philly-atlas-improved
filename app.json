@@ -69,6 +69,23 @@
             "text/*"
           ]
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#2176D2",
+          "enableRemoteNotifications": false
+        }
+      ],
+      "expo-background-task",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "# WorkManager (saved-property alerts) creates its Room database by reflection; R8 strips the constructor otherwise and the release app crashes at launch.\n-keep class * extends androidx.room.RoomDatabase { <init>(); }"
+          }
+        }
       ]
     ],
     "experiments": {

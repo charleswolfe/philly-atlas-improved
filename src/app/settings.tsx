@@ -6,6 +6,8 @@ import { type Language, LANGUAGES, type LanguagePreference, loadLanguagePreferen
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { AlertsPanel } from '@/features/watch/AlertsPanel';
+import { forgetNewestForTests } from '@/features/watch/watch';
 import { useRecent } from '@/storage/recent';
 import { useSaved } from '@/storage/saved';
 import { Button, Choices, Panel, T } from '@/theme/primitives';
@@ -31,7 +33,7 @@ export default function Settings() {
   const analytics = useAnalyticsOptOut();
   // phillyatlas://settings?theme=win95&appearance=dark (handy for Shortcuts and screenshots)
   // ...&layer=CityImagery_1928_RPF picks a basemap; ...&language=es sets the language
-  const params = useLocalSearchParams<{ theme?: string; appearance?: string; layer?: string; language?: string }>();
+  const params = useLocalSearchParams<{ theme?: string; appearance?: string; layer?: string; language?: string; e2e?: string }>();
   const { setLayer } = useMapLayer();
   const [language, setLanguage] = useState<LanguagePreference>('auto');
   useEffect(() => {
@@ -46,6 +48,10 @@ export default function Settings() {
       setLanguagePreference(lang).then(() => setLanguage(lang));
     }
   }, [params.theme, params.appearance, params.layer, params.language, setStylePref, setAppearance, setLayer]);
+  // UI tests: ...?e2e=forget-newest makes the next alert check find records as new. Test builds only.
+  useEffect(() => {
+    if (process.env.EXPO_PUBLIC_E2E === '1' && params.e2e === 'forget-newest') forgetNewestForTests(2).catch(() => {});
+  }, [params.e2e]);
   const styles = (Object.keys(THEME_STYLE_LABELS) as ThemeStylePreference[]).map((k) => ({ key: k, label: t(THEME_STYLE_LABELS[k]) }));
   const languages = [
     { key: 'auto' as LanguagePreference, label: t('Automatic') },
@@ -116,6 +122,7 @@ export default function Settings() {
           </View>
         ) : null}
       </Panel>
+      <AlertsPanel savedCount={saved.items.length} />
       <View style={{ alignItems: 'flex-start', gap: 8 }}>
         <Button label={t('About & data sources')} kind="secondary" onPress={() => router.push('/about')} />
         <Button label={t('Privacy policy')} kind="secondary" onPress={() => router.push('/privacy')} />

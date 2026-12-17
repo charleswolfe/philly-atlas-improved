@@ -24,7 +24,7 @@ for (const file of files) {
   for (const m of src.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)+)'/g)) keys.add(unescape(m[1]));
   for (const m of src.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)+)"/g)) keys.add(m[1]);
   // Label maps that are translated at display time with t(MAP[key]).
-  for (const name of ['TOPIC_LABELS', 'ACTIVITY_LABELS', 'THEME_STYLE_LABELS', 'ACCESSIBILITY', 'PARKING']) {
+  for (const name of ['TOPIC_LABELS', 'ACTIVITY_LABELS', 'THEME_STYLE_LABELS', 'ACCESSIBILITY', 'PARKING', 'KIND_LABELS', 'KIND_ONE']) {
     const block = new RegExp(`const ${name}[^=]*=\\s*\\{([\\s\\S]*?)\\n\\};`).exec(src);
     if (block) for (const m of block[1].matchAll(/:\s*'((?:[^'\\]|\\.)+)'/g)) keys.add(unescape(m[1]));
   }
