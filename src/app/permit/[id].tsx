@@ -10,6 +10,8 @@ import { liDetailUrl } from '@/api/topics';
 import { AtlasMap } from '@/map/AtlasMap';
 import { Button, FieldRow, LinkText, Panel, T } from '@/theme/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
+import { OfflineBanner, OfflinePanel } from '@/components/OfflineNotice';
+import { waitingForNetwork } from '@/lib/network';
 
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString(currentLocale(), { timeZone: 'America/New_York' }) : null);
 const clean = (v: string | null | undefined) => (v ?? '').trim() || null;
@@ -34,6 +36,7 @@ export default function PermitScreen() {
         </View>
       ) : null}
       <ScrollView contentContainerStyle={{ padding: 12, gap: 12 }}>
+        {waitingForNetwork(q) ? <OfflinePanel /> : <OfflineBanner />}
         {q.isLoading ? <ActivityIndicator color={theme.colors.primary} /> : null}
         {q.isError ? (
           <Panel testID="permit-error" title={t("Couldn't load")}>

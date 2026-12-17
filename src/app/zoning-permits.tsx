@@ -12,6 +12,8 @@ import { useWidthClass } from '@/layout/breakpoints';
 import { AtlasMap } from '@/map/AtlasMap';
 import { Choices, Panel, T } from '@/theme/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
+import { OfflineBanner, OfflinePanel } from '@/components/OfflineNotice';
+import { waitingForNetwork } from '@/lib/network';
 
 const RANGES = [
   { key: '7', label: 'Last 7 days' },
@@ -42,11 +44,13 @@ export default function ZoningPermits() {
       contentContainerStyle={{ padding: 12, gap: 8, paddingBottom: insets.bottom + 12 }}
       ListHeaderComponent={
         <View style={{ gap: 8, paddingBottom: 4 }}>
+          {waitingForNetwork(q) ? null : <OfflineBanner />}
           <Choices options={RANGES.map((r) => ({ ...r, label: t(r.label) }))} value={days} onChange={setDays} />
           <T variant="page">
             {q.isSuccess ? t('{{count}} zoning permits issued', { count: permits.length }) : ' '} · {t('Source: L&I. Tap a permit for details.')}
           </T>
           {q.isLoading ? <ActivityIndicator color={c.primary} /> : null}
+          {waitingForNetwork(q) ? <OfflinePanel /> : null}
           {q.isError ? <T testID="permits-error" style={{ color: c.danger }}>{t("Couldn't load permits. Check your connection.")}</T> : null}
         </View>
       }

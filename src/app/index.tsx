@@ -7,8 +7,10 @@ import { useTranslation } from 'react-i18next';
 import { useAnalytics } from '@/analytics/useAnalytics';
 import { propertyAt } from '@/api/search';
 import { IconButton } from '@/components/IconButton';
+import { OfflineBanner } from '@/components/OfflineNotice';
 import { openProperty, SearchBox } from '@/features/search/SearchBox';
 import { useWidthClass } from '@/layout/breakpoints';
+import { useIsOnline } from '@/lib/network';
 import { AtlasMap } from '@/map/AtlasMap';
 import { LayerPickerButton } from '@/map/LayerPicker';
 import { Button, T } from '@/theme/primitives';
@@ -24,6 +26,7 @@ export default function Home() {
   const { trackFeature } = useAnalytics();
   const [busy, setBusy] = useState(false);
   const [miss, setMiss] = useState(false);
+  const online = useIsOnline();
 
   const onMapPress = async (lat: number, lon: number) => {
     setBusy(true);
@@ -65,6 +68,7 @@ export default function Home() {
         // Centered and clear of the map's attribution (bottom-left) and zoom buttons (bottom-right).
         style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 28, alignItems: 'center' }}>
         <View style={{ width: Math.min(320, windowWidth - insets.left - insets.right - 2 * 68), gap: 8 }}>
+          <OfflineBanner />
           <Button
             label={t('Recent property activity')}
             onPress={() => {
@@ -85,8 +89,12 @@ export default function Home() {
         <View
           pointerEvents="none"
           // Above the two buttons.
-          style={{ position: 'absolute', bottom: insets.bottom + 140, alignSelf: 'center', backgroundColor: theme.colors.surface, padding: 10, borderRadius: theme.radius }}>
-          {busy ? <ActivityIndicator color={theme.colors.primary} /> : <T>{t('No property found there. Tap closer to a building.')}</T>}
+          style={{ position: 'absolute', bottom: insets.bottom + (online ? 140 : 200), alignSelf: 'center', backgroundColor: theme.colors.surface, padding: 10, borderRadius: theme.radius }}>
+          {busy ? (
+            <ActivityIndicator color={theme.colors.primary} />
+          ) : (
+            <T>{online ? t('No property found there. Tap closer to a building.') : t('Finding a property on the map needs an internet connection.')}</T>
+          )}
         </View>
       ) : null}
     </View>

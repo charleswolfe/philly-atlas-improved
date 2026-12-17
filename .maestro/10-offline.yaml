@@ -1,0 +1,64 @@
+# Offline: a property opened before still shows from the device with an offline notice;
+# a topic never opened says so (not "Not found" or an endless spinner), then loads by
+# itself when the connection returns. Only Android lets a test switch airplane mode, so
+# on iOS this flow does nothing.
+appId: com.dataspheresolutions.phillyatlas
+name: Offline
+onFlowComplete:
+  - runFlow:
+      when: { platform: Android }
+      commands:
+        - setAirplaneMode: disabled
+---
+- runFlow:
+    when: { platform: Android }
+    commands:
+      - setAirplaneMode: disabled
+      - launchApp:
+          clearState: true
+      # A link sent while the app is still starting is lost on Android.
+      - extendedWaitUntil:
+          visible: { id: map }
+          timeout: 20000
+      - runFlow: { file: subflows/open-link.yaml, env: { LINK: "phillyatlas://782273400/property" } }
+      - extendedWaitUntil:
+          visible: { id: topic-loaded-property }
+          timeout: 45000
+      - assertNotVisible: { id: offline-banner }
+      # The cache is written to the device at most every 2 seconds.
+      - extendedWaitUntil:
+          visible: { id: never-shown }
+          timeout: 4000
+          optional: true
+
+      - setAirplaneMode: enabled
+      - extendedWaitUntil:
+          visible: { id: offline-banner }
+          timeout: 15000
+
+      # Cold start offline: the saved property still opens.
+      - stopApp
+      - launchApp
+      - extendedWaitUntil:
+          visible: { id: map }
+          timeout: 20000
+      - runFlow: { file: subflows/open-link.yaml, env: { LINK: "phillyatlas://782273400/property" } }
+      - extendedWaitUntil:
+          visible: { id: topic-loaded-property }
+          timeout: 20000
+      - assertVisible: { id: offline-banner }
+
+      # A topic never opened: an offline notice, not an error or "Not found".
+      - runFlow: { file: subflows/open-link.yaml, env: { LINK: "phillyatlas://782273400/voting" } }
+      - extendedWaitUntil:
+          visible: { id: offline }
+          timeout: 20000
+      - assertNotVisible: { id: topic-error }
+      - assertNotVisible: { id: topic-not-found }
+
+      # Back online: it loads without the user doing anything.
+      - setAirplaneMode: disabled
+      - extendedWaitUntil:
+          visible: { id: topic-loaded-voting }
+          timeout: 60000
+      - assertNotVisible: { id: offline-banner }

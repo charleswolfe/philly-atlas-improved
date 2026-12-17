@@ -12,6 +12,8 @@ import { useWidthClass } from '@/layout/breakpoints';
 import { AtlasMap } from '@/map/AtlasMap';
 import { Choices, Panel, T } from '@/theme/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
+import { OfflineBanner, OfflinePanel } from '@/components/OfflineNotice';
+import { waitingForNetwork } from '@/lib/network';
 
 type Kind = 'deeds' | 'assessments';
 
@@ -126,6 +128,7 @@ export default function PropertyActivity() {
       contentContainerStyle={{ padding: 12, gap: 8, paddingBottom: insets.bottom + 12 }}
       ListHeaderComponent={
         <View style={{ gap: 8, paddingBottom: 4 }}>
+          {waitingForNetwork(q) ? null : <OfflineBanner />}
           <Choices options={KINDS.map((k) => ({ ...k, label: t(k.label) }))} value={kind} onChange={changeKind} />
           <T variant="page">
             {kind === 'deeds'
@@ -134,6 +137,7 @@ export default function PropertyActivity() {
           </T>
           {q.isSuccess && latest ? <T variant="caption">{t('{{count}} records, newest {{date}}', { count: items.length, date: fmtDate(latest) })}</T> : null}
           {q.isLoading ? <ActivityIndicator color={c.primary} /> : null}
+          {waitingForNetwork(q) ? <OfflinePanel /> : null}
           {q.isError ? (
             <T testID="activity-error" style={{ color: c.danger }}>
               {t("Couldn't load property activity. Check your connection.")}

@@ -15,8 +15,12 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AnalyticsProvider } from '@/analytics/AnalyticsProvider';
 import { loadLanguagePreference } from '@/i18n';
 import { IntentHandlers } from '@/features/IntentHandlers';
+import { watchConnectivity } from '@/lib/network';
 import { MapLayerProvider } from '@/map/layers';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+
+// Offline: queries pause and resume on reconnect instead of failing.
+watchConnectivity();
 
 const queryClient = new QueryClient({
   // gcTime must cover the persisted age so cached lookups survive restarts (offline use).

@@ -18,8 +18,10 @@ import {
 } from '@/api/topics';
 import { BottomSheet, type Detent, sheetPositions } from '@/components/BottomSheet';
 import { IconButton } from '@/components/IconButton';
+import { OfflineBanner, OfflinePanel } from '@/components/OfflineNotice';
 import { SectionView } from '@/components/SectionView';
 import { openProperty } from '@/features/search/SearchBox';
+import { waitingForNetwork } from '@/lib/network';
 import { openExternal } from '@/lib/openExternal';
 import { DEFAULT_TOPIC, isTopic, type Topic, TOPIC_LABELS, TOPICS } from '@/features/topics';
 import { useWidthClass } from '@/layout/breakpoints';
@@ -189,9 +191,11 @@ export default function TopicScreen() {
     </View>
   );
 
-  const body = (() => {
+  const content = (() => {
     if (prop.isLoading) return <ActivityIndicator accessibilityLabel={t('Loading property')} style={{ marginTop: 24 }} color={c.primary} />;
     // testIDs mark each outcome for the UI tests in .maestro/.
+    // Offline and never loaded on this device: say so, rather than spin or claim "Not found".
+    if (waitingForNetwork(prop)) return <OfflinePanel />;
     if (prop.isError)
       return (
         <Panel testID="topic-error" title={t("Couldn't load")}>
@@ -204,6 +208,7 @@ export default function TopicScreen() {
           <T>{t('No Philadelphia property matches “{{query}}”. This app covers Philadelphia addresses only.', { query: params.address })}</T>
         </Panel>
       );
+    if (waitingForNetwork(sections)) return <OfflinePanel />;
     if (sections.isLoading)
       return <ActivityIndicator accessibilityLabel={t('Loading {{topic}}', { topic: t(TOPIC_LABELS[topic]) })} style={{ marginTop: 24 }} color={c.primary} />;
     if (sections.isError)
@@ -233,6 +238,13 @@ export default function TopicScreen() {
       </View>
     );
   })();
+
+  const body = (
+    <View style={{ gap: 12 }}>
+      {waitingForNetwork(prop) || waitingForNetwork(sections) ? null : <OfflineBanner />}
+      {content}
+    </View>
+  );
 
   const footer = (
     <T variant="page" style={{ textAlign: 'center', paddingVertical: 12 }}>

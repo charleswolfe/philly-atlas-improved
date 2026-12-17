@@ -12,6 +12,7 @@ import { type RecentItem, useRecent } from '@/storage/recent';
 import { useSaved } from '@/storage/saved';
 import { bevel, Field, T } from '@/theme/primitives';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useIsOnline } from '@/lib/network';
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -39,6 +40,7 @@ export function SearchBox({ initial = '', autoFocus = false }: { initial?: strin
   const recent = useRecent();
   const saved = useSaved();
   const { trackFeature } = useAnalytics();
+  const online = useIsOnline();
 
   const suggestions = useQuery({
     queryKey: ['search', debounced],
@@ -134,6 +136,11 @@ export function SearchBox({ initial = '', autoFocus = false }: { initial?: strin
             <T variant="caption" style={{ padding: 12 }}>
           {t('No Philadelphia properties match. This app covers Philadelphia addresses only.')}
         </T>
+          ) : null}
+          {!online && text.trim() && !list.length ? (
+            <T testID="search-offline" variant="caption" style={{ padding: 12 }}>
+              {t('Search needs an internet connection. Saved and recent properties still open.')}
+            </T>
           ) : null}
           {suggestions.isError && text.trim() ? (
             <T variant="caption" style={{ padding: 12, color: c.danger }}>

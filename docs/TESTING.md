@@ -30,8 +30,11 @@ The flows in `.maestro/` drive a Release build on a simulator or emulator with
 [Maestro](https://maestro.dev). Locally it lives in `~/Developer/toolchains/maestro`
 (unzipped from its GitHub release; `scripts/android-env.sh` puts it on `PATH`). Screens expose `testID`s for each outcome
 (`topic-loaded-<topic>`, `topic-error`, `topic-not-found`, `permit-row`,
-`permit-loaded`, `permits-error`), so the flows don't depend on wording or
-language.
+`permit-loaded`, `permits-error`, `offline-banner`, `offline`), so the flows
+don't depend on wording or language.
+
+`10-offline.yaml` turns airplane mode on and off, which Maestro can only do on
+Android; on iOS that flow does nothing. Check offline behavior on Android.
 
 - iOS: `npm run check:ios -- --ui` builds, installs and runs them.
 - Android: install a release build on the emulator, then `npm run test:ui`.
