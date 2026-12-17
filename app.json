@@ -82,8 +82,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Philly Atlas Improved uses your location only when you tap the location button, to look up the property where you are. It goes only to the City's property lookup; the app does not keep it or track you.",
-          "locationAlwaysAndWhenInUsePermission": "Philly Atlas Improved uses your location only when you tap the location button, to look up the property where you are. It goes only to the City's property lookup; the app does not keep it or track you.",
+          "locationWhenInUsePermission": "Philly Atlas Improved uses your location only when you tap the location button, to look up the property where you are. If usage analytics is on, the approximate area (about 1 km) is recorded to improve the feature; your exact position is not.",
+          "locationAlwaysAndWhenInUsePermission": "Philly Atlas Improved uses your location only when you tap the location button, to look up the property where you are. If usage analytics is on, the approximate area (about 1 km) is recorded to improve the feature; your exact position is not.",
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false
         }

@@ -20,6 +20,6 @@ Also:
 • Light and dark mode, plus Atlas, Material, iOS and Windows 95 themes
 • Built for VoiceOver, TalkBack, large text and reduced motion
 
-No account. No ads. No location tracking. Anonymous usage analytics can be turned off.
+No account. No ads. Location is used only when you tap the location button. Anonymous usage analytics can be turned off.
 
 Data comes from the City of Philadelphia's open data. Philly Atlas Improved is an independent, open-source project and is not affiliated with or endorsed by the City of Philadelphia.

@@ -1,16 +1,19 @@
 /**
  * "Near me": look up the property where the user is standing. Location permission is asked for only
  * when the button is tapped (never at launch, never in the background), one position is read, and it
- * goes only to the City's parcel lookup, the same request as tapping the map. Nothing is stored.
+ * goes to the City's parcel lookup, the same request as tapping the map. Nothing is stored. If usage
+ * analytics is on, the screen logs the result with the position rounded to about 1 km (coarseLocation).
  */
 import * as Location from 'expo-location';
 
 import { propertyAt, type PropertyRef } from '@/api/search';
 
+type Position = { lat: number; lon: number };
+/** `position` stays on the device; only coarseLocation() of it may go to analytics. */
 export type NearMeResult =
-  | { kind: 'found'; property: PropertyRef }
-  | { kind: 'none' } // no property within 60 m
-  | { kind: 'outside' } // not in Philadelphia
+  | { kind: 'found'; property: PropertyRef; position: Position }
+  | { kind: 'none'; position: Position } // no property within 60 m
+  | { kind: 'outside'; position: Position } // not in Philadelphia
   | { kind: 'denied'; canAskAgain: boolean }
   | { kind: 'unavailable' }; // location services off, or no fix in time
 
@@ -19,7 +22,6 @@ const BOUNDS = { south: 39.86, north: 40.14, west: -75.29, east: -74.95 };
 export const inPhiladelphia = (lat: number, lon: number) =>
   lat >= BOUNDS.south && lat <= BOUNDS.north && lon >= BOUNDS.west && lon <= BOUNDS.east;
 
-type Position = { lat: number; lon: number };
 export type NearMeDeps = {
   requestPermission: () => Promise<{ granted: boolean; canAskAgain: boolean }>;
   getPosition: () => Promise<Position | null>;
@@ -50,7 +52,7 @@ export async function findPropertyNearMe(deps: NearMeDeps = defaultDeps): Promis
   if (!perm.granted) return { kind: 'denied', canAskAgain: perm.canAskAgain };
   const pos = await deps.getPosition().catch(() => null);
   if (!pos) return { kind: 'unavailable' };
-  if (!inPhiladelphia(pos.lat, pos.lon)) return { kind: 'outside' };
+  if (!inPhiladelphia(pos.lat, pos.lon)) return { kind: 'outside', position: pos };
   const property = await deps.lookup(pos.lat, pos.lon);
-  return property ? { kind: 'found', property } : { kind: 'none' };
+  return property ? { kind: 'found', property, position: pos } : { kind: 'none', position: pos };
 }

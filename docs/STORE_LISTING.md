@@ -20,21 +20,21 @@ Data is collected only when analytics is on (production builds with a PostHog ke
 |---|---|---|---|---|
 | Product Interaction (Usage Data) | Yes | No | No | Analytics |
 | Other Diagnostic Data (load times, failures) | Yes | No | No | Analytics, App Functionality |
-| Coarse Location (PostHog estimates city from IP) | Yes | No | No | Analytics |
+| Coarse Location (PostHog estimates city from IP; the location button's position rounded to ~1 km) | Yes | No | No | Analytics |
 | Everything else | No | | | |
 
 No App Tracking Transparency prompt is needed (no tracking).
 
-Precise location (the location button) is read once on tap, sent only to the
-City's Carto service to find the nearest parcel, and not kept by the app or sent
-to us. Apple doesn't count data that is only processed in real time to serve the
-request as collected, so it stays out of the table above. Review this answer if
-location is ever stored, logged or sent to analytics.
+Precise location (the location button) is read once on tap and sent to the City's
+Carto service to find the nearest parcel, in real time, so Apple doesn't count it as
+collected. What analytics receives is that position rounded to 2 decimal places
+(about 1 km). Apple defines Precise Location as 3 or more decimal places, so this is
+**Coarse Location** in the table above. Review this answer if the rounding ever changes.
 
 ## Google Play "Data safety" answers
 - Data collected: **App activity** (app interactions), **App info and performance** (diagnostics), **Approximate location** (derived from IP). Not shared with third parties; processed by a service provider (PostHog).
+- **Precise location:** declare as collected, purpose **Analytics** (and **App functionality** for the City lookup, processed ephemerally), optional, not shared. Google counts anything finer than 3 km² as precise; the location button's position is rounded to 2 decimal places, about 1.1 × 0.85 km (under 1 km²) in Philadelphia, so it is precise by Google's definition. Rounding to cells of at least 3 km² (e.g. 0.02°) would make it approximate instead.
 - Data is not linked to identity; collection is optional (Settings → Privacy); data is encrypted in transit; users can't request deletion because no identifiable data is held.
-- **Precise location** (location button): declare as collected, **processed ephemerally**, for **App functionality**, optional, not shared. It is sent to the City's data service only when the user taps the button, and not stored.
 
 ## Review notes (paste into App Review / Play notes)
 > No login is required. To test, search for **1400 John F Kennedy Blvd** (Philadelphia City Hall), or OPA account **782273400**. The Shortcuts action "Look Up Philly Property" opens the same lookup. The location button (📍, top of the map) asks for location only when tapped and opens the property where you are; it covers Philadelphia only, so outside the city it says so. Saved-property alerts are off until turned on in Settings and use only local notifications. The app displays City of Philadelphia open data and is not affiliated with the City.

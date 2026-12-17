@@ -7,4 +7,4 @@
 
 Routes live in `src/app/` (screens only). Put components, hooks and data code in `src/features/<topic>/`, `src/api/` and the other `src/` folders.
 
-Analytics go only through `src/analytics` (`useAnalytics().trackFeature`). Never send addresses, OPA/DOR numbers, owner names, search text or precise location in events.
+Analytics go only through `src/analytics` (`useAnalytics().trackFeature`). Never send addresses, OPA/DOR numbers, owner names, search text or precise location in events. The only location analytics receives is the location button's position rounded to about 1 km, through `coarseLocation()` (see [docs/ANALYTICS.md](docs/ANALYTICS.md)).

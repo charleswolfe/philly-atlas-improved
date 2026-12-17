@@ -24,7 +24,7 @@ describe('inPhiladelphia', () => {
 describe('findPropertyNearMe', () => {
   it('opens the property where you are', async () => {
     const d = deps();
-    expect(await findPropertyNearMe(d)).toEqual({ kind: 'found', property: PROPERTY });
+    expect(await findPropertyNearMe(d)).toEqual({ kind: 'found', property: PROPERTY, position: CITY_HALL });
     expect(d.lookup).toHaveBeenCalledWith(CITY_HALL.lat, CITY_HALL.lon);
   });
 
@@ -45,12 +45,12 @@ describe('findPropertyNearMe', () => {
 
   it('does not send a position outside Philadelphia to the lookup', async () => {
     const d = deps({ getPosition: jest.fn(async () => ({ lat: 40.4406, lon: -79.9959 })) });
-    expect(await findPropertyNearMe(d)).toEqual({ kind: 'outside' });
+    expect(await findPropertyNearMe(d)).toEqual({ kind: 'outside', position: { lat: 40.4406, lon: -79.9959 } });
     expect(d.lookup).not.toHaveBeenCalled();
   });
 
   it('reports no property nearby', async () => {
-    expect(await findPropertyNearMe(deps({ lookup: jest.fn(async () => null) }))).toEqual({ kind: 'none' });
+    expect(await findPropertyNearMe(deps({ lookup: jest.fn(async () => null) }))).toEqual({ kind: 'none', position: CITY_HALL });
   });
 
   it('lets a failed lookup throw, so the screen can say City data is unreachable', async () => {

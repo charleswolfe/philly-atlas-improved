@@ -4,6 +4,7 @@ import { ActivityIndicator, Linking, Pressable, useWindowDimensions, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
+import { coarseLocation } from '@/analytics/coarseLocation';
 import { useAnalytics } from '@/analytics/useAnalytics';
 import { propertyAt } from '@/api/search';
 import { IconButton } from '@/components/IconButton';
@@ -60,7 +61,8 @@ export default function Home() {
     setNotice(null);
     try {
       const r = await findPropertyNearMe();
-      trackFeature('near_me', { result: r.kind });
+      // Rounded to ~1 km: where in the city "near me" is used and whether it finds a property there.
+      trackFeature('near_me', { result: r.kind, ...('position' in r ? coarseLocation(r.position) : {}) });
       if (r.kind === 'found') openProperty(r.property);
       else if (r.kind === 'denied')
         setNotice({

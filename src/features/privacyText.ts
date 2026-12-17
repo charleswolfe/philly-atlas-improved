@@ -9,7 +9,7 @@ export const PRIVACY_CONTACT_URL = 'https://github.com/charleswolfe/philly-atlas
 export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   {
     title: 'Summary',
-    body: 'Philly Atlas Improved is a free, open-source app from Datasphere Solutions for looking up public information about Philadelphia properties. It has no accounts. It uses your location only when you tap the location button, and it does not show ads or sell or share personal information. Anonymous usage analytics can be turned off in Settings.',
+    body: 'Philly Atlas Improved is a free, open-source app from Datasphere Solutions for looking up public information about Philadelphia properties. It has no accounts. It uses your location only when you tap the location button, and it does not show ads or sell or share personal information. Anonymous usage analytics, including the approximate area (about 1 km) where the location button is used, can be turned off in Settings.',
   },
   {
     title: 'Information stored only on your device',
@@ -21,7 +21,7 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: 'Your location',
-    body: 'The app asks for your location only when you tap the location button on the map, and only while you are using the app (never in the background). It reads your position once and sends it only to the City\'s public property data service (Carto) to find the nearest property, the same request the app makes when you tap the map. The app does not store your location, and it is never sent to us or to analytics. You can turn location access off at any time in your phone\'s settings.',
+    body: 'The app asks for your location only when you tap the location button on the map, and only while you are using the app (never in the background). It reads your position once and sends it to the City\'s public property data service (Carto) to find the nearest property, the same request the app makes when you tap the map. The app does not store your location. If anonymous usage analytics is on, the app also records the approximate area where you used the button, rounded to about 1 km (a neighborhood, not a building), with whether a property was found. We use this to see which parts of the city use the button and where it fails to find a property, so we can make it work better there. Your exact position is never sent to us or to analytics. You can turn analytics off in Settings → Privacy, and location access off in your phone\'s settings.',
   },
   {
     title: 'Alerts for saved properties',
@@ -33,7 +33,7 @@ export const PRIVACY_SECTIONS: { title: string; body: string }[] = [
   },
   {
     title: 'Anonymous usage analytics',
-    body: 'If analytics is on, the app sends anonymous usage events to PostHog, an analytics service: which screens and features are used, how long data takes to load and which data sources fail, how the app was opened (for example from a Shortcut or link), which outside websites were opened (domain and link name only), the device type, operating system, screen size and app version. PostHog estimates an approximate city or region from your IP address. Events are linked to a random ID created by the app, not to you. The app never sends the addresses or account numbers you look up, owner names, what you type into search, or your precise location. Turn analytics off at any time in Settings → Privacy.',
+    body: 'If analytics is on, the app sends anonymous usage events to PostHog, an analytics service: which screens and features are used, how long data takes to load and which data sources fail, how the app was opened (for example from a Shortcut or link), which outside websites were opened (domain and link name only), the device type, operating system, screen size and app version, and, when you use the location button, its approximate area rounded to about 1 km. PostHog estimates an approximate city or region from your IP address. Events are linked to a random ID created by the app, not to you. The app never sends the addresses or account numbers you look up, owner names, what you type into search, or your precise location. Turn analytics off at any time in Settings → Privacy.',
   },
   {
     title: 'What we do not collect',

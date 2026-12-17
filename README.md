@@ -31,7 +31,7 @@ Free, open source, no account and no ads. Inspired by the City's [Atlas](https:/
 - **Get there faster:** Siri and Shortcuts, share an address from Maps, Messages or Notes, deep links, saved and recent properties.
 - **Use it your way:** phones, tablets and foldables; seven languages (English, Spanish, Chinese, Russian, Polish, French, Vietnamese); VoiceOver and TalkBack, large text, Reduce Motion and dark mode; historic aerials back to 1928 and the 1910 Bromley atlas.
 
-**Privacy:** no account, no tracking, no ads. Location is used only when you tap 📍. Anonymous usage analytics can be turned off in Settings. See the [privacy policy](docs/PRIVACY.md).
+**Privacy:** no account, no ads, no tracking across other apps. Location is used only when you tap 📍; if anonymous usage analytics is on, the approximate area (about 1 km) is recorded so we can see where the button works and where it doesn't. Analytics can be turned off in Settings. See the [privacy policy](docs/PRIVACY.md) and [what analytics records](docs/ANALYTICS.md).
 
 ---
 
@@ -96,7 +96,7 @@ Built for VoiceOver/TalkBack, large text, reduced motion, color-blind and switch
 
 ### Contributing
 
-Fork, branch from `main`, run the checks above, and open a pull request. Add packages with `npx expo install <package>`. Never send addresses, account numbers, owner names, search text or precise location to analytics. Details in [CONTRIBUTING.md](CONTRIBUTING.md).
+Fork, branch from `main`, run the checks above, and open a pull request. Add packages with `npx expo install <package>`. Never send addresses, account numbers, owner names, search text or precise location to analytics (the location button's ~1 km area goes only through `coarseLocation()`). Details in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
