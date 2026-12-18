@@ -69,11 +69,21 @@ platform :android do
     )
   end
 
+  desc "Build the signed AAB only (build/android); nothing is uploaded"
+  lane :build do
+    build_android
+    sh("mkdir", "-p", "../build/android")
+    sh("cp", lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH], "../build/android/")
+  end
+
   desc "Build and upload to the Play Console internal testing track"
   lane :beta do
-    build_android
+    build
     upload_to_play_store(
       track: "internal",
+      # Google only accepts draft releases until the app is first published.
+      # A draft reaches testers only when it is rolled out in Play Console.
+      release_status: ENV.fetch("PLAY_RELEASE_STATUS", "draft"),
       json_key_data: ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON"),
       skip_upload_metadata: true,
       skip_upload_images: true,
@@ -83,7 +93,7 @@ platform :android do
 
   desc "Promote to production with store text (staged rollout)"
   lane :release do
-    build_android
+    build
     upload_to_play_store(
       track: "production",
       rollout: "0.2",

@@ -1,6 +1,17 @@
 name: Release
 
+# Pushes to main build Android and upload it to Play internal testing (iOS does the same in Xcode Cloud).
+# Run it by hand for anything else.
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'fastlane/metadata/**'
+      - 'fastlane/promo/**'
+      - 'fastlane/screenshots/**'
+      - 'scripts/store-art/**'
   workflow_dispatch:
     inputs:
       platform:
@@ -9,9 +20,9 @@ on:
         options: [ios, android, both]
         default: both
       lane:
-        description: "beta (TestFlight / Play internal) or release (App Store / Play production)"
+        description: "build (Android only: signed AAB, no upload), beta (TestFlight / Play internal) or release (App Store / Play production)"
         type: choice
-        options: [beta, release]
+        options: [build, beta, release]
         default: beta
 
 env:
@@ -22,7 +33,7 @@ env:
 
 jobs:
   ios:
-    if: inputs.platform != 'android'
+    if: github.event_name == 'workflow_dispatch' && inputs.platform != 'android' && inputs.lane != 'build'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -46,9 +57,48 @@ jobs:
           MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
           MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
 
-  android:
-    if: inputs.platform != 'ios'
+  # What the Android job can do with the secrets that exist: nothing without the upload key, and only
+  # a signed AAB (no upload) on a push without the Play service account.
+  android-plan:
+    if: github.event_name == 'push' || inputs.platform != 'ios'
     runs-on: ubuntu-latest
+    outputs:
+      lane: ${{ steps.plan.outputs.lane }}
+    steps:
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          LANE: ${{ inputs.lane || 'beta' }}
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+        run: |
+          if [ "$HAS_KEYSTORE" != true ]; then
+            if [ "$EVENT" = push ]; then
+              echo "::warning::Android build skipped: the ANDROID_* secrets are not set (docs/RELEASING.md)."
+              exit 0
+            fi
+            echo "::error::The ANDROID_* secrets are not set (docs/RELEASING.md)."
+            exit 1
+          fi
+          if [ "$LANE" != build ] && [ "$HAS_PLAY" != true ]; then
+            if [ "$EVENT" = push ]; then
+              echo "::warning::Building without uploading: PLAY_SERVICE_ACCOUNT_JSON is not set (docs/RELEASING.md)."
+              LANE=build
+            else
+              echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not set (docs/RELEASING.md). Use the build lane to get the AAB."
+              exit 1
+            fi
+          fi
+          echo "lane=$LANE" >> "$GITHUB_OUTPUT"
+
+  android:
+    needs: android-plan
+    if: needs.android-plan.outputs.lane != ''
+    runs-on: ubuntu-latest
+    # One upload at a time; a newer push replaces one that is still waiting.
+    concurrency:
+      group: android-release
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -70,12 +120,19 @@ jobs:
         with:
           ruby-version: '3.3'
           bundler-cache: true
-      - run: bundle exec fastlane android ${{ inputs.lane }}
+      - run: bundle exec fastlane android ${{ needs.android-plan.outputs.lane }}
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-aab
+          path: build/android/*.aab
+          if-no-files-found: ignore
       - name: Remove keystore
         if: always()
         run: rm -f build/upload.keystore

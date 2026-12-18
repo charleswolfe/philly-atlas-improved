@@ -1,6 +1,8 @@
 # Releasing
 
-Builds run on GitHub Actions with fastlane: **Actions → Release → Run workflow**, pick the platform and `beta` (TestFlight / Play internal testing) or `release` (App Store / Play production, staged at 20%). Store text lives in `fastlane/metadata/` (see STORE_LISTING.md). Version: `expo.version` in `app.json`; build numbers come from the workflow run number.
+Every push to `main` that touches the app builds Android and uploads it to Play internal testing (iOS does the same through Xcode Cloud, below). Until the secrets below exist, a push skips the Android build, or builds without uploading if only `PLAY_SERVICE_ACCOUNT_JSON` is missing.
+
+Other builds are started by hand on GitHub Actions with fastlane: **Actions → Release → Run workflow**, pick the platform and `build` (Android only: signed AAB as a workflow artifact, nothing uploaded), `beta` (TestFlight / Play internal testing) or `release` (App Store / Play production, staged at 20%). Store text lives in `fastlane/metadata/` (see STORE_LISTING.md). Version: `expo.version` in `app.json`; build numbers come from the workflow run number.
 
 ## One-time setup
 
@@ -21,8 +23,12 @@ Builds run on GitHub Actions with fastlane: **Actions → Release → Run workfl
    ```bash
    keytool -genkeypair -v -keystore upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000
    ```
-3. Google requires the **first** AAB to be uploaded by hand: build it locally with the same signing properties, upload to Internal testing, then CI can take over.
-4. Create a service account with release permissions for this app (Play Console → Users and permissions) and download its JSON key.
+3. Google requires the **first** AAB to be uploaded by hand: add the `ANDROID_*` secrets below, run **Release** with platform `android` and lane `build`, download the `android-aab` artifact and upload it to Internal testing in Play Console. CI can take over after that.
+4. Create the service account CI uploads with:
+   1. In Google Cloud, pick or create a project, enable the **Google Play Android Developer API**, then create a service account (no Cloud roles needed) and a JSON key for it.
+   2. In Play Console → Users and permissions, invite the service account's email with access to this app only: *View app information* and *Release apps to testing tracks* (add *Release to production* if you use the `release` lane).
+   3. Save the JSON as the `PLAY_SERVICE_ACCOUNT_JSON` secret, then delete the downloaded file.
+5. Until the app is first published, Google only accepts **draft** releases, so `beta` uploads a draft that you roll out in Play Console. After publishing, set the repository **variable** `PLAY_RELEASE_STATUS` to `completed` to send builds straight to internal testers.
 
 ### GitHub secrets (Settings → Secrets and variables → Actions)
 
@@ -41,7 +47,7 @@ Builds run on GitHub Actions with fastlane: **Actions → Release → Run workfl
 ## Each release
 1. Bump `expo.version` in `app.json` and update `fastlane/metadata/*/release_notes.txt` / `changelogs/default.txt`.
 2. Run the accessibility checklist in ACCESSIBILITY.md.
-3. Run **Release** with `beta`, test on TestFlight / internal testing, then run it with `release`.
+3. Push to `main` (or run **Release** with `beta`), test on TestFlight / internal testing, then run **Release** with `release`.
 4. Submit for review in App Store Connect (the lane uploads but does not submit).
 
 ## Xcode Cloud (optional alternative for iOS)
