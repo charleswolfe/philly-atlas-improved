@@ -81,9 +81,8 @@ platform :android do
     build
     upload_to_play_store(
       track: "internal",
-      # Google only accepts draft releases until the app is first published.
-      # A draft reaches testers only when it is rolled out in Play Console.
-      release_status: ENV.fetch("PLAY_RELEASE_STATUS", "draft"),
+      # "completed" sends the build straight to internal testers; "draft" waits for a rollout in Play Console.
+      release_status: ENV.fetch("PLAY_RELEASE_STATUS", "completed"),
       json_key_data: ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON"),
       skip_upload_metadata: true,
       skip_upload_images: true,

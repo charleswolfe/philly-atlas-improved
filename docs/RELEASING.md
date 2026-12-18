@@ -28,7 +28,7 @@ Other builds are started by hand on GitHub Actions with fastlane: **Actions → 
    1. In Google Cloud, pick or create a project, enable the **Google Play Android Developer API**, then create a service account (no Cloud roles needed) and a JSON key for it.
    2. In Play Console → Users and permissions, invite the service account's email with access to this app only: *View app information* and *Release apps to testing tracks* (add *Release to production* if you use the `release` lane).
    3. Save the JSON as the `PLAY_SERVICE_ACCOUNT_JSON` secret, then delete the downloaded file.
-5. Until the app is first published, Google only accepts **draft** releases, so `beta` uploads a draft that you roll out in Play Console. After publishing, set the repository **variable** `PLAY_RELEASE_STATUS` to `completed` to send builds straight to internal testers.
+5. `beta` sends each build straight to internal testers. To review builds first, set the repository **variable** `PLAY_RELEASE_STATUS` to `draft` and roll them out in Play Console.
 
 ### GitHub secrets (Settings → Secrets and variables → Actions)
 
