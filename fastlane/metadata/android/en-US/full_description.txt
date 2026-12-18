@@ -21,4 +21,6 @@ Also:
 
 No account. No ads. Location is used only when you tap the location button. Anonymous usage analytics can be turned off.
 
-Data comes from the City of Philadelphia's open data. Philly Atlas Improved is an independent, open-source project and is not affiliated with or endorsed by the City of Philadelphia.
+Sources: City of Philadelphia open data (https://opendataphilly.org and https://www.phila.gov) and HUD Fair Market Rents (https://www.huduser.gov/portal/datasets/fmr.html).
+
+Philly Atlas Improved is an independent, open-source project. It does not represent, and is not affiliated with or endorsed by, the City of Philadelphia or any other government entity.

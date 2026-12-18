@@ -18,7 +18,7 @@ Also:
 • iOS Shortcuts and Siri: "Look up a property in Philly Atlas"
 • Share an address from Maps, Messages or Notes straight into the app
 • Light and dark mode, plus Atlas, Material, iOS and Windows 95 themes
-• Built for VoiceOver, TalkBack, large text and reduced motion
+• Built for VoiceOver, large text and reduced motion
 
 No account. No ads. Location is used only when you tap the location button. Anonymous usage analytics can be turned off.
 

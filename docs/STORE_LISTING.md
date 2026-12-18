@@ -10,6 +10,10 @@ Text is in `fastlane/metadata/en-US/` (App Store) and `fastlane/metadata/android
 - **Age rating:** 4+ / Everyone. No objectionable content; it shows public records (crime incident types appear as category names only)
 - **Support URL:** GitHub issues. **Privacy policy:** `docs/PRIVACY.md` on GitHub
 
+## Store rules the text follows
+- App Store text doesn't mention Android or TalkBack (guideline 2.3.10).
+- Play text links its government data sources and says the app doesn't represent a government entity (Play's rule for apps showing government information). Keep both when editing.
+
 ## Screenshots and art
 Generated from the app (City Hall only) by `scripts/store-art/`: iPhone 6.9" and 6.3", iPhone Duo (outer display; inner needs a manual unfold), iPad 13", Play phone and 10" tablet, the Play feature graphic and text-free key art for Apple featuring. The Fastfile still skips screenshot uploads; turn that on when the images are approved.
 

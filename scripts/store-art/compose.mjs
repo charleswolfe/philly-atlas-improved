@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Composes store screenshots and banners from raw captures: brand background, headline, device frame.
 // Renders HTML with headless Chrome at the exact pixel size, then strips alpha (App Store rejects it).
-//   node scripts/store-art/compose.mjs <raw-captures-dir> [--only <target-id|art>]
+//   node scripts/store-art/compose.mjs <raw-captures-dir> [--only <target-id|art|header>]
 // Raw captures: <dir>/<target.capture>/<slide.shot>.png (see scripts/store-art/README.md).
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,7 +16,7 @@ const RAW = resolve(process.argv[2] ?? '');
 const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 if (!process.argv[2] || !existsSync(RAW)) {
-  console.error('usage: node scripts/store-art/compose.mjs <raw-captures-dir> [--only <target-id|art>]');
+  console.error('usage: node scripts/store-art/compose.mjs <raw-captures-dir> [--only <target-id|art|header>]');
   process.exit(1);
 }
 
@@ -152,6 +152,87 @@ function keyArtPage(w, h) {
   </body></html>`;
 }
 
+/**
+ * App Store product page header (21:9, 3840x1646, PNG). Text-free: the App Store shows the icon and name
+ * right below it. The bell and skyline sit inside Apple's art safe area (1646x661 at 1097,493), because
+ * phones crop the sides; the street map and river are only background. The city is cut out of the app
+ * icon's source art, whose white outline is complete.
+ */
+function headerPage(w, h) {
+  const art = readFileSync(join(ROOT, 'assets/appicon.icon/Assets/Philadelphia Liberty Bell Skyline Icon.png')).toString('base64');
+  const k = 1.04; // source px to page px: bell top to tree line fills the safe area's height
+  const left = w / 2 - 640 * k;
+  const top = h / 2 - 742 * k;
+  // Street grid: blocks between Philadelphia's slightly tilted streets, with a few lit parcels.
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let streets = '';
+  let parcels = '';
+  for (let x = -2600; x < 2600; x += 118) streets += `<path d="M${x} -1900V1900" stroke-width="${Math.round(x / 118) % 5 ? 3 : 9}"/>`;
+  for (let y = -1900; y < 1900; y += 84) streets += `<path d="M-2600 ${y}H2600" stroke-width="${Math.round(y / 84) % 6 ? 3 : 9}"/>`;
+  for (let x = -2596; x < 2600; x += 118) {
+    for (let y = -1896; y < 1900; y += 84) {
+      if (rnd() < 0.1) parcels += `<rect x="${x + 10}" y="${y + 10}" width="${rnd() < 0.5 ? 44 : 94}" height="60" rx="4" opacity="${(0.1 + rnd() * 0.28).toFixed(2)}"/>`;
+    }
+  }
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${BASE_CSS}</style></head><body>
+    <svg width="${w}" height="${h}" style="position:absolute;inset:0">
+      <defs>
+        <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#2f8cff" stop-opacity=".75"/><stop offset="1" stop-color="#2f8cff" stop-opacity="0"/></radialGradient>
+        <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#021A45" stop-opacity=".35"/><stop offset=".4" stop-color="#021A45" stop-opacity="0"/><stop offset="1" stop-color="#021A45" stop-opacity=".7"/></linearGradient>
+      </defs>
+      <g transform="translate(${w / 2} ${h / 2}) rotate(-10)">
+        <g fill="#58a6ff">${parcels}</g>
+        <g stroke="#6db1ff" stroke-opacity=".2" fill="none">${streets}</g>
+      </g>
+      <path d="M${w + 80} 180 C ${w - 330} 420, ${w - 420} 820, ${w - 900} 1050 S ${w - 1500} 1420, ${w - 1640} ${h + 120}" fill="none" stroke="#0b4fb8" stroke-width="190"/>
+      <path d="M${w + 80} 180 C ${w - 330} 420, ${w - 420} 820, ${w - 900} 1050 S ${w - 1500} 1420, ${w - 1640} ${h + 120}" fill="none" stroke="#1668dc" stroke-width="160"/>
+      <ellipse cx="${w / 2}" cy="${h / 2 - 60}" rx="1250" ry="900" fill="url(#glow)"/>
+      <rect width="${w}" height="${h}" fill="url(#fade)"/>
+    </svg>
+    ${rings(w / 2, h / 2 - 60, 1180, 4)}
+    <canvas id="city" style="position:absolute;left:${left}px;top:${top}px;filter:drop-shadow(0 14px 34px rgba(0,12,44,.65))"></canvas>
+    <script>
+      window.__laidOut = false;
+      const img = new Image();
+      img.onload = () => {
+        const W = img.width, H = img.height;
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const d = g.getImageData(0, 0, W, H);
+        const out = new Uint8Array(W * H);
+        const flood = (x, y, open) => {
+          const stack = [y * W + x];
+          while (stack.length) {
+            const i = stack.pop();
+            if (out[i] || !open(i)) continue;
+            out[i] = 1;
+            if (i % W) stack.push(i - 1);
+            if (i % W < W - 1) stack.push(i + 1);
+            if (i >= W) stack.push(i - W);
+            if (i < W * (H - 1)) stack.push(i + W);
+          }
+        };
+        // The map between the icon's frame and the white city outline, then the frame itself.
+        flood(120, 620, (i) => Math.min(d.data[i * 4], d.data[i * 4 + 1], d.data[i * 4 + 2]) < 150);
+        flood(0, 0, () => true);
+        const m = document.createElement('canvas'); m.width = W; m.height = H;
+        const md = new ImageData(W, H);
+        for (let i = 0; i < W * H; i++) md.data[i * 4 + 3] = out[i] ? 0 : 255;
+        m.getContext('2d').putImageData(md, 0, 0);
+        const city = document.getElementById('city');
+        city.width = W * ${k}; city.height = H * ${k};
+        const x = city.getContext('2d');
+        x.imageSmoothingQuality = 'high';
+        x.filter = 'blur(0.8px)'; x.drawImage(m, 0, 0, city.width, city.height);
+        x.filter = 'none'; x.globalCompositeOperation = 'source-in'; x.drawImage(img, 0, 0, city.width, city.height);
+        window.__laidOut = true;
+      };
+      img.src = 'data:image/png;base64,${art}';
+    </script>
+  </body></html>`;
+}
+
 // --- rendering --------------------------------------------------------------------------------
 
 const pngSize = (file) => {
@@ -249,6 +330,12 @@ try {
       made++;
       console.log(`art: ${file}`);
     }
+  }
+  if (!ONLY || ONLY === 'art' || ONLY === 'header') {
+    const file = 'fastlane/promo/app-store-header.png';
+    await browser.render(headerPage(3840, 1646), 3840, 1646, join(ROOT, file));
+    made++;
+    console.log(`art: ${file}`);
   }
 } finally {
   await browser.close();
